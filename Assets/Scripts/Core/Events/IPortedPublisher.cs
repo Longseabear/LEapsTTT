@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 
 namespace TTT.Core.Events
 {
@@ -9,31 +8,29 @@ namespace TTT.Core.Events
         void Unsubscribe(IPortedSubscriber<T> subscriber);
         void Notify(int port, T data);
     }
+
     public class PortedPublishder<T> : IPortedPublisher<T> where T : Event
     {
-        private SortedDictionary<int, List<IPortedSubscriber<T>>> _subscribers = new SortedDictionary<int, List<IPortedSubscriber<T>>>();
-        public List<int> ConnectedPorts => _subscribers.Keys.ToList();
+        private readonly SortedDictionary<int, Publisher<T>> _ports = new SortedDictionary<int, Publisher<T>>();
+        public List<int> ConnectedPorts => new List<int>(_ports.Keys);
+
         public void Notify(int port, T data)
         {
-            foreach (var subscriber in _subscribers[port])
-            {
-                subscriber.Recieve(data);
-            }
+            if (_ports.TryGetValue(port, out var channel)) channel.Notify(data);
         }
 
         public void Subscribe(IPortedSubscriber<T> subscriber)
         {
-            if (!_subscribers.ContainsKey(subscriber.Port))
-            {
-                _subscribers[subscriber.Port] = new List<IPortedSubscriber<T>>();
-            }
-            _subscribers[subscriber.Port].Add(subscriber);
+            if (!_ports.TryGetValue(subscriber.Port, out var channel))
+                _ports.Add(subscriber.Port, channel = new Publisher<T>());
+            channel.Subscribe(subscriber);
         }
 
         public void Unsubscribe(IPortedSubscriber<T> subscriber)
         {
-            _subscribers[subscriber.Port].Remove(subscriber);
-            if (_subscribers[subscriber.Port].Count == 0) _subscribers.Remove(subscriber.Port);
+            if (!_ports.TryGetValue(subscriber.Port, out var channel)) return;
+            channel.Unsubscribe(subscriber);
+            if (channel.Count == 0) _ports.Remove(subscriber.Port);
         }
     }
 }

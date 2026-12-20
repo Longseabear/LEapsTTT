@@ -68,44 +68,33 @@ namespace TTT.GameObjects
             LightweightSystem.Initialize(LightweightSystemMeta);
             ObjectState = ObjectEntityState.IsPlaying;
         }
-        public void Initialize(SymbolState state)
+        public void Initialize(SymbolState state) => Initialize(state.player, state.state);
+        public void Receive() { }
+
+        private Tween _fade;
+
+        public override void OnReleased()
         {
-            PlayerID = state.player;
-            state.state.Restore(Rigidbody);
-            transform.position = state.state.position;
-            transform.rotation = state.state.rotation;
-
-            LightweightSystem.Initialize(LightweightSystemMeta);
-
-            ObjectState = ObjectEntityState.IsPlaying;
-        }
-
-        public void Receive()
-        {
+            _fade?.Kill();
+            _fade = null;
+            ObjectState = ObjectEntityState.IsKilled;
         }
 
         public override void Kill()
         {
-            UltimatePrefabManager.Instance.Release(this);
-            ObjectState = ObjectEntityState.IsKilled;
+            if (ObjectState != ObjectEntityState.IsKilled) UltimatePrefabManager.Instance.Release(this);
         }
+
         public void Release()
         {
+            if (ObjectState >= ObjectEntityState.IsReleasing) return;
             ObjectState = ObjectEntityState.IsReleasing;
-
-            Renderer renderer = GetComponent<Renderer>();
-            // Ensure we have a Renderer to fade out
-            if (renderer != null)
+            if (!TryGetComponent<Renderer>(out var renderer))
             {
-                // Get the current color of the material
-                Color originalColor = renderer.material.color;
-
-                // Fade the alpha of the material's color to 0 over the duration
-                renderer.material.DOFade(0, 1.0f).OnComplete(() => 
-                {
-                    Kill();
-                });
+                Kill();
+                return;
             }
+            _fade = renderer.material.DOFade(0, 1f).OnComplete(Kill);
         }
 
         public void Restore(object parameter)

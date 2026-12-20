@@ -26,6 +26,7 @@ namespace TTT.System
         }
         public void Initialize()
         {
+            if (_subSystems.Count != 0) return;
             var components = gameObject.GetComponentsInChildren<SubSystem>();
             foreach (var component in components)
             {

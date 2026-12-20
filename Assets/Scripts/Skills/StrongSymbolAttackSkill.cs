@@ -103,6 +103,8 @@ namespace TTT.Skills
             LWSystemComponent.enabled = false;
         }
 
+        private bool _ownsCamera;
+
         public override void CastInternal()
         {
             StartTime = 0;
@@ -115,6 +117,7 @@ namespace TTT.Skills
 
             // Camera move
             UltimateGamePlay.Instance.CameraDirector.Request(CameraUtils.CameraTypes.TOP_VIEW, CameraUtils.Priority.Normal);
+            _ownsCamera = true;
         }
 
         public override void InitializeInternal(SkillParameter parameter)
@@ -130,6 +133,8 @@ namespace TTT.Skills
         {
             Controller.Kill();
             gameObject.SetActive(false);
+            if (!_ownsCamera) return;
+            _ownsCamera = false;
             UltimateGamePlay.Instance.CameraDirector.Release(CameraUtils.CameraTypes.TOP_VIEW, CameraUtils.Priority.Normal);
         }
 

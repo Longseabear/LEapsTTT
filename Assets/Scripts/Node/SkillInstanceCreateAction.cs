@@ -68,6 +68,7 @@ namespace TTT.Node
         }
         public override void OnEnterPlayPrevious()
         {
+            if (SkillMeta.Parameter == null) return;
             _taskTokken = ParentMeasure.RegisterStepEventTask(_TargetStep, new SkillInstrantiationActionEvent(SkillMeta.Identifier, SkillMeta.Parameter));
         }
 

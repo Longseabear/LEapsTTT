@@ -1,5 +1,4 @@
-﻿
-using Sirenix.OdinInspector;
+﻿using Sirenix.OdinInspector;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
@@ -10,7 +9,6 @@ using TTT.Players;
 using TTT.Rhythms;
 using TTT.Simulation;
 using TTT.Skills;
-using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 
 namespace TTT.System
@@ -36,7 +34,7 @@ namespace TTT.System
         public float DebugTimeScale = 1.0f;
         public void SetTimeScale(float timeScale)
         {
-            UltimateSimulationManager.Instance.MeasureTimer.SetTimeScale(timeScale);
+            UltimateSimulationManager.Instance.MeasureTimer?.SetTimeScale(Mathf.Clamp(timeScale, 0.02f, 4f));
         }
 
         public void Play(IRenderableObject renderObject = null)
@@ -110,11 +108,11 @@ namespace TTT.System
             }
             else if (Input.GetKeyDown(KeyCode.Alpha1))
             {
-                Time.timeScale -= 0.1f;
+                SetTimeScale(Time.timeScale - 0.1f);
             }
             else if (Input.GetKeyDown(KeyCode.Alpha2))
             {
-                Time.timeScale += 0.1f;
+                SetTimeScale(Time.timeScale + 0.1f);
             }
             else if (Input.GetKeyDown(KeyCode.F5))
             {
@@ -129,11 +127,11 @@ namespace TTT.System
             {
                 var GM = UltimateGamePlay.Instance;
                 UltimateGamePlay.Instance.ClearGame();
-            }else if (Input.GetKeyDown(KeyCode.Z))
+            }else if (Input.GetKeyDown(KeyCode.Z) && UltimateSimulationManager.Instance.IsPlaying)
             {
                 var symbol = ObjectEntity.GetObject<Symbol>(123);
                 if (symbol != null) symbol.Kill();
-                UltimateSimulationManager.Instance.RegisterStepEventTask(StepEventTask.After(1, ()=> UltimateSimulationManager.Instance.RegisterEvent(new SimplePlaceActionEvent(123, 1, Vector3.up * 1.5f, 8))));
+                UltimateSimulationManager.Instance.RegisterStepEventTask(new StepEventTask(UltimateSimulationManager.Instance.GlobalStep + 1, ()=> UltimateSimulationManager.Instance.RegisterEvent(new SimplePlaceActionEvent(123, 1, Vector3.up * 1.5f, 8))));
                 Count = 0;
             }else if (Input.GetKeyDown(KeyCode.X))
             {

@@ -124,7 +124,7 @@ namespace TTT.System.LightweightSystems
 
             public void OnMouseClick(BlockageSymbolData Data, InputSystemMeta Meta)
             {
-                if (!Data.SymbolMeta.IsFinished)
+                if (!Data.SymbolMeta.IsFinished && Meta.ContactWorldPosition.HasValue)
                 {
                     Data.IsPlaying = false;
                     var accuracy = Data.SkillAccuracyProvider.GetAccuracy;

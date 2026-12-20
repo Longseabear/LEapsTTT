@@ -36,6 +36,9 @@
 ExportedObj/
 .consulo/
 *.csproj
+!/Tools/LogicChecks/LogicChecks.csproj
+/Tools/LogicChecks/bin/
+/Tools/LogicChecks/obj/
 *.unityproj
 *.sln
 *.suo

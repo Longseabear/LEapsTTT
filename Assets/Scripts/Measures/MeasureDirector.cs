@@ -129,8 +129,10 @@ namespace TTT.Measures
         public override void OnReleased()
         {
             if (PlayableDirector == null || PlayableDirector.gameObject == null) return;
+            IsPlaying = false;
             OnFinish = null;
-            PlayableDirector?.Stop();
+            PlayableDirector.Stop();
+            ParentMeasure = null;
         }
     }
 }

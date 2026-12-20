@@ -1,6 +1,4 @@
-﻿using Sirenix.OdinInspector;
-using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TTT.Assets.Scripts.Common;
 using TTT.Core;
 using TTT.Core.Events;
@@ -12,198 +10,98 @@ using UnityEngine;
 
 namespace TTT.System.SubSystems
 {
-    // Cell의 상태를 업데이트만 하므로 미리 실행되어야 함,
     [DefaultExecutionOrder(UpdateOrderConstant.SCRIPT_PRE_CALCULATE_STATE_ORDER)]
-    public class SymbolToCellObserver : SubSystem, ISubscriber<PrefabManagerEvents.PrefabReleasedEvent>, ISubscriber<PrefabManagerEvents.PrefabInitializedEvent>
+    public class SymbolToCellObserver : SubSystem, ISubscriber<PrefabManagerEvents.PrefabReleasedEvent>,
+        ISubscriber<PrefabManagerEvents.PrefabInitializedEvent>
     {
-        public enum SymbolState
+        // Each contact owns its timestamp. Reuse it while the symbol stays on the same cell.
+        private sealed class Contact
         {
-            In, In_stay, Out
-        }
+            private Cell _cell;
+            private Cell.CellAssignedInformation _assignment;
 
-        public class SymbolInformation
-        {
-            public SymbolInformation(UICell targetUICell, float heightDistance, int priority)
+            public void Unclaim()
             {
-                TargetUICell = targetUICell;
-                HeightDistance = heightDistance;
-                Priority = priority;
+                if (_cell != null && _assignment != null && _cell.AssignedObject == _assignment.SymbolObject)
+                    _cell.CellAssignedInfo = null;
             }
 
-            public float HeightDistance;
-            public int Priority;
-            public UICell TargetUICell;
-        }
-
-        [Serializable]
-        public class SymbolStateController
-        {
-            public Symbol Symbol { get; private set; }
-            public SymbolState State { get; private set; }
-
-            [ShowInInspector]
-            public float LastChangedTime { get; private set; }
-            [ShowInInspector]
-            public float HeightDistance { get; private set; }
-            public int Priority { get; private set; }
-            public UICell AssignedUICell { get; private set; } = null;
-
-            public SymbolInformation CalculateState(UIBoard _uiBoard)
+            public void Observe(Symbol symbol, UIBoard board)
             {
-                // 먼저 도착한 노드가 우선순위 높음 (InTime)
-                int priority = 0;
-
-                var centerUICell = _uiBoard.GetNearnestUICell(Symbol.transform.position);
-                if (centerUICell is null) return null;
-
-                float heightDistance = Symbol.transform.position.y - _uiBoard.boardTopHeight;
-
-                return new SymbolInformation(centerUICell, heightDistance, priority);
-            }
-            
-            public void UpdateCellAssignInformation(UIBoard _uiBoard, float HeightThreshold)
-            {
-                var CollisionInfo = Symbol.LightweightSystem.Query<SymbolCollsiionData>();
-
-                var curStat = CalculateState(_uiBoard);
-
-                if (curStat == null || CollisionInfo == null || !CollisionInfo.IsPlaying)
+                if (symbol.ObjectState != ObjectEntityState.IsPlaying)
                 {
                     Reset();
                     return;
                 }
 
-                HeightDistance = curStat.HeightDistance;
-
-                if(State == SymbolState.In && ((curStat.TargetUICell == AssignedUICell && !CollisionInfo.IsStay) || (CollisionInfo.IsCollisionStayToCell && CollisionInfo.IsStay)))
+                var collision = symbol.LightweightSystem.Query<SymbolCollsiionData>();
+                var nearest = board.GetNearnestUICell(symbol.transform.position);
+                if (nearest == null || collision == null || !collision.IsPlaying)
                 {
-                    ToIn(LastChangedTime);
+                    Reset();
+                    return;
                 }
-                else
+
+                bool staying = _cell != null && (collision.IsStay
+                    ? collision.IsCollisionStayToCell
+                    : nearest.Cell == _cell);
+                if (!staying)
                 {
-                    if (CollisionInfo.IsCollisionEnterToCell)
+                    if (!collision.IsCollisionEnterToCell)
                     {
-                        Debug.Log($"{Symbol} {AssignedUICell} In: {HeightDistance}");
-                        AssignedUICell = curStat.TargetUICell;
-                        ToIn(Time.time);
+                        Reset();
                         return;
                     }
-                    else
-                    {
-                        ToOut(Time.time);
-                    }
+                    _cell = nearest.Cell;
+                    _assignment = new Cell.CellAssignedInformation(symbol.PlayerID, Time.time, symbol.gameObject, 0);
                 }
-            }
-            public void ToIn(float time)
-            {
-                State = SymbolState.In;
-                LastChangedTime = time;
-
-                // Preamtion. first in, priority high
-                if (!AssignedUICell.Cell.IsAssigned || AssignedUICell.Cell.LastAssignedTime > LastChangedTime)
-                {
-                    AssignedUICell.Cell.CellAssignedInfo = new Cell.CellAssignedInformation(Symbol.PlayerID, LastChangedTime, Symbol.gameObject, Priority);
-                }
-            }
-            public void ToOut(float time)
-            {
-                if (State == SymbolState.Out) return;
-
-                Debug.Log($"{Symbol} Out: {HeightDistance}");
-
-                State = SymbolState.Out;
-                LastChangedTime = time;
-                AssignedUICell = null;
+                if (!_cell.IsAssigned || _cell.LastAssignedTime > _assignment.LastAssignedTime)
+                    _cell.CellAssignedInfo = _assignment;
             }
 
-            public SymbolStateController(Symbol symbol)
+            private void Reset()
             {
-                Symbol = symbol;
-                State = SymbolState.Out;
-                LastChangedTime = -1;
-                AssignedUICell = null;
-            }
-
-            public void Reset()
-            {
-                State = SymbolState.Out;
-                LastChangedTime = -1;
-                AssignedUICell = null;
+                _cell = null;
+                _assignment = null;
             }
         }
-
-
-        private UIBoard _uiBoard;
 
         public int FrameInterval = 1;
+        private int _frames;
+        private UIBoard _board;
+        private readonly Dictionary<Symbol, Contact> _contacts = new();
+        private UltimatePrefabManager.PrefabEventPunlisher _events;
 
-        public float HeightThreshold = 0.1f;
-        
-        private int _FrameIntervalCount = 0;
-
-        private Dictionary<Symbol, SymbolStateController> _Symbols { get; set; }
-
-        public void Awake()
+        private void Start()
         {
-            _Symbols = new Dictionary<Symbol, SymbolStateController>();
-        }
-        public void Start()
-        {
-            _uiBoard = UltimateGamePlay.Instance.UIBoard;
-            UltimatePrefabManager.Instance.PrefabEventPublisher[typeof(Symbol)].SubscribeAll(this);
-              
+            _board = UltimateGamePlay.Instance.UIBoard;
+            _events = UltimatePrefabManager.Instance.PrefabEventPublisher[typeof(Symbol)];
+            _events.SubscribeAll(this);
         }
 
-        public void AppendSymbol(Symbol symbol)
-        {
-            _Symbols[symbol] = new SymbolStateController(symbol);
-        }
-        public void RemoveSymbol(Symbol symbol)
-        {
-            if (_Symbols[symbol].AssignedUICell != null) _Symbols[symbol].AssignedUICell.Cell.CellAssignedInfo = null;
-            _Symbols.Remove(symbol);
-        }
+        private void OnDestroy() => _events?.UnsubscribeAll(this);
 
-        public void Update()
+        private void Update()
         {
-            _FrameIntervalCount++;
-            if (_FrameIntervalCount < FrameInterval) return;
-            _FrameIntervalCount = 0;
-
-            // 1) Clear All
-            foreach (var symbol in _Symbols.Values)
-            {
-                if (symbol.AssignedUICell != null)
-                {
-                    symbol.AssignedUICell.Cell.CellAssignedInfo = null;
-                }
-            }
-
-            // 2) Update Cell
-            foreach (SymbolStateController symbolInfo in _Symbols.Values)
-            {
-                if(symbolInfo.Symbol.ObjectState == ObjectEntityState.IsPlaying) 
-                    symbolInfo.UpdateCellAssignInformation(_uiBoard, HeightThreshold);
-            }
+            if (++_frames < FrameInterval) return;
+            _frames = 0;
+            // Clear the prior winners first so departing pieces do not block a new arrival.
+            foreach (var contact in _contacts.Values) contact.Unclaim();
+            foreach (var pair in _contacts) pair.Value.Observe(pair.Key, _board);
         }
 
         public void Recieve(PrefabManagerEvents.PrefabReleasedEvent data)
         {
-            if (data.PrefabObject is Symbol symbol)
+            if (data.PrefabObject is Symbol symbol && _contacts.TryGetValue(symbol, out var contact))
             {
-                RemoveSymbol(symbol);
+                contact.Unclaim();
+                _contacts.Remove(symbol);
             }
         }
 
         public void Recieve(PrefabManagerEvents.PrefabInitializedEvent data)
         {
-            if (data.PrefabObject is Symbol symbol)
-            {
-                AppendSymbol(symbol);
-            }
+            if (data.PrefabObject is Symbol symbol) _contacts[symbol] = new Contact();
         }
     }
-
-
-
 }

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using TTT.Common;
 using TTT.Skills;
-using UnityEditor;
 using UnityEngine;
 
 namespace TTT.System
@@ -49,6 +48,7 @@ namespace TTT.System
             Debug.Log($"Loaded {prefabs.Length} prefabs into skillArray.");
         }
         
+#if UNITY_EDITOR
         [Button("Generate Enum")]
         private void GenerateEnum()
         {
@@ -84,9 +84,10 @@ namespace TTT.System
             Debug.Log($"Enum file generated at: {filePath}");
 
             // Unity Editor Refresh
-            AssetDatabase.Refresh();
+            UnityEditor.AssetDatabase.Refresh();
             LoadPrefabsAll();
         }
+#endif
 
 
         public Dictionary<long, SkillBase> SkillStore { get; private set; }
@@ -120,40 +121,25 @@ namespace TTT.System
             item.SetID(id);
             item.Setup();
             item.SetDefault();
-            if (SkillStore.ContainsKey(id))
-            {
-                Destory(id);
-            }
+            if (SkillStore.TryGetValue(id, out var existing) && existing != item) DestroySkill(existing);
             SkillStore[id] = item;
             return item;
         }
-        public SkillBase WarmUp(long id, SkillPrefab prefab)
-        {
-            SkillBase item = skillArray[(int)prefab].Instantiate();
-            item.transform.parent = transform;
-            item.SetID(id);
-            item.Setup();
-            item.SetDefault();
-            if (SkillStore.ContainsKey(id))
-            {
-                Destory(id);
-            }
-            SkillStore[id] = item;
-            return item;
-        }
+        public SkillBase WarmUp(long id, SkillPrefab prefab) =>
+            WarmUp(id, skillArray[(int)prefab].Instantiate());
 
-        public void Destory(long id)
+        private static void DestroySkill(SkillBase skill)
         {
-            SkillStore[id].Kill();
-            SkillStore.Remove(id);
+            if (skill == null) return;
+            skill.Kill();
+            Destroy(skill.gameObject);
         }
 
         public void Clear()
         {
-            if(SkillStore != null)
-            {
-                foreach (var item in SkillStore.Values) item.Kill();
-            }
+            if (SkillStore == null) return;
+            foreach (var skill in SkillStore.Values) DestroySkill(skill);
+            SkillStore.Clear();
         }
 
         public void Initialize()

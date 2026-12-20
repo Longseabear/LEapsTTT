@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using TTT.Common;
 using TTT.System.LightweightSystems;
-using UnityEditor;
 using UnityEngine;
 
 namespace TTT.System
@@ -57,6 +56,7 @@ namespace TTT.System
             return null;
         }
 
+#if UNITY_EDITOR
         [Button("Generate Enum")]
         private void GenerateEnum()
         {
@@ -89,7 +89,8 @@ namespace TTT.System
             Debug.Log($"Enum file generated at: {filePath}");
 
             // Unity Editor Refresh
-            AssetDatabase.Refresh();
+            UnityEditor.AssetDatabase.Refresh();
         }
+#endif
     }
 }

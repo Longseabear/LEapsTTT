@@ -23,6 +23,7 @@ namespace TTT.Node
             public FlowNodeMeta(FlowNodeMeta node)
             {
                 Pivot = node.Pivot;
+                Tag = node.Tag;
             }
             public abstract FlowNodeMeta DeepCopy();
             public abstract FlowNode Build();
@@ -125,6 +126,7 @@ namespace TTT.Node
         // 제거될 때 한번실행
         public void Destory()
         {
+            if (State == NodeState.PLAYING) ChangeState(NodeState.FINISH);
             ParentMeasure?.UnregisterFlowNode(this);
         }
 

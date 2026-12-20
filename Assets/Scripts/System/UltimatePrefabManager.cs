@@ -7,50 +7,12 @@ using TTT.Common;
 using TTT.Core.Events;
 using TTT.Rhythms;
 using TTT.UIEvents;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.Pool;
-using static TTT.System.UltimatePrefabManager;
 
 namespace TTT.System
 {
-    //public class PrefabSnapshot
-    //{
-    //    private Dictionary<Type, List<object>> _serializedDatas;
-
-    //    public PrefabSnapshot(Dictionary<Type, List<PrefabPoolable>> _activeInstance)
-    //    {
-    //        _serializedDatas = new Dictionary<Type, List<object>>();
-
-    //        foreach (var type in _activeInstance.Keys)
-    //        {
-    //            var items = _activeInstance[type];
-    //            _serializedDatas[type] = new List<object>();
-    //            foreach (var item in items)
-    //            {
-    //                _serializedDatas[type].Add(item.Save());
-    //            }
-    //        }
-    //    }
-    //    public void Restore(bool AllInstanceClear = false)
-    //    {
-    //        if (AllInstanceClear)
-    //        {
-    //            UltimatePrefabManager.Instance.ReleaseAll();
-    //        }
-
-    //        foreach (var kv in _serializedDatas)
-    //        {
-    //            foreach(var parameter in kv.Value)
-    //            {
-    //                var instance = UltimatePrefabManager.Instance.Instantiate(kv.Key);
-    //                //instance.Restore(parameter);
-    //            }
-    //        }
-    //    }
-    //}
-
-    public partial class UltimatePrefabManager : MonoBehaviour
+    public class UltimatePrefabManager : MonoBehaviour
     {
         [Header("Instance")]
         public static UltimatePrefabManager Instance;
@@ -140,6 +102,7 @@ namespace TTT.System
         [Button("Initialize")]
         public void Initialize()
         {
+            if (_pool != null) return;
             _pool = new Dictionary<Type, ObjectPool<PrefabPoolable>>();
             _activeInstance = new Dictionary<Type, List<PrefabPoolable>>();
             PrefabEventPublisher = new Dictionary<Type, PrefabEventPunlisher>();
@@ -175,7 +138,7 @@ namespace TTT.System
             return () => {
                 var obj = Instantiate<PrefabPoolable>(prefabInfo.gameObject, parent);
                 obj.OnCreated();
-                publishder.OnCreation.Notify(new PrefabManagerEvents.PrefabCreationEvent(prefabInfo.gameObject, Time.time));
+                publishder.OnCreation.Notify(new PrefabManagerEvents.PrefabCreationEvent(obj, Time.time));
                 return obj;
             };
         }
@@ -207,7 +170,7 @@ namespace TTT.System
             return (PrefabPoolable instance) =>
             {
                 instance.OnDestroyed();
-                Destroy(instance);
+                Destroy(instance.gameObject);
 
                 publishder.OnDestroyed.Notify(new PrefabManagerEvents.PrefabDestoryedEvent(instance, Time.time));
             };
@@ -215,13 +178,7 @@ namespace TTT.System
 
         public T Instantiate<T>(long entityID = 0) where T : PrefabPoolable
         {
-            if(_pool.TryGetValue(typeof(T), out var pool))
-            {
-                var item = pool.Get();
-                ObjectEntity.RegisterObjectEntity(entityID, item);
-                return item as T;
-            }
-            return null;
+            return Instantiate(typeof(T), entityID) as T;
         }
         public PrefabPoolable Instantiate(Type type, long entityID = 0)
         {
@@ -242,19 +199,18 @@ namespace TTT.System
         }
         public void Release<T>(T instance) where T : PrefabPoolable
         {
-            _pool.GetValueOrDefault(typeof(T))?.Release(instance);
-            ObjectEntity.UnregisterObjectEntity(instance.EntityID);
+            if (instance == null) return;
+            var type = instance.GetType();
+            if (_activeInstance.TryGetValue(type, out var list) && list.Contains(instance))
+                _pool[type].Release(instance);
         }
 
         public void ReleaseAll()
         {
-            foreach(var kv in _activeInstance)
-            {
-                foreach(var item in kv.Value)
-                {
-                    _pool[kv.Key].Release(item);
-                }
-            }
+            // The pool's release callback removes the returned item from this list.
+            foreach (var pair in _activeInstance)
+                while (pair.Value.Count != 0)
+                    _pool[pair.Key].Release(pair.Value[pair.Value.Count - 1]);
         }
 
         public List<T> GetActiveInstances<T>() where T : PrefabPoolable
@@ -263,37 +219,4 @@ namespace TTT.System
         }
     }
 
-    public partial class UltimatePrefabManager
-    {
-        public void ClearCustomPrefab()
-        {
-            ObjectEntity.Clear();
-        }
-
-        public T InstantitatePrefab<T>(long entityID, T prefab) where T : ObjectEntity
-        {
-            var instance = Instantiate(prefab);
-            ObjectEntity.RegisterObjectEntity(entityID, instance);
-
-            if(instance is PrefabPoolable prefabPoolable)
-            {
-                _activeInstance[prefabPoolable.GetType()].Add(prefabPoolable);
-            }
-
-            instance.transform.parent = transform;
-            return instance;
-        }
-        public void ReleasePrefab(long entityID)
-        {
-            var T = ObjectEntity.GetObject<ObjectEntity>(entityID);
-
-            if (T is PrefabPoolable prefabPoolable)
-            {
-                _activeInstance[prefabPoolable.GetType()].Remove(prefabPoolable);
-            }
-
-            ObjectEntity.UnregisterObjectEntity(entityID);
-            if (T != null && T.gameObject != null) T.Kill();
-        }
-    }
 }

@@ -19,6 +19,7 @@ namespace TTT.Measures
 
         public override void OnNewGeneration()
         {
+            foreach (var meta in SkillMetas) meta?.Unbind();
         }
 
         public override void OnPlay()
@@ -27,7 +28,7 @@ namespace TTT.Measures
 
         public Action<MetadataComponent> BindSkillParameter(SkillMeta skillMeta, int port)
         {
-            if (skillMeta.SkillBase is not StrongSymbolAttackSkill) new InvalidCastException("Need Strong symbol attack skill!");
+            if (skillMeta.SkillBase is not StrongSymbolAttackSkill) throw new InvalidCastException("Need Strong symbol attack skill!");
 
             return (MetadataComponent component) =>
             {

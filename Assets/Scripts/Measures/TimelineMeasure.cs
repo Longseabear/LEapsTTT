@@ -25,7 +25,7 @@ namespace TTT.Measures
             base.Awake();
 
             var ports = GetComponentsInChildren<LightweightSystemPort>();
-            Components = new LightweightSystemComponent[ports.Max(item => item.PortNum) + 1];
+            Components = new LightweightSystemComponent[ports.Length == 0 ? 0 : ports.Max(item => item.PortNum) + 1];
             foreach (var port in ports)
             {
                 Components[port.PortNum] = port.GetComponent<LightweightSystemComponent>();
@@ -47,7 +47,7 @@ namespace TTT.Measures
             }
             _measureDirector.Setup(this, Assets);
             _measureDirector.PlayableDirector.extrapolationMode = Mode;
-            _measureDirector.OnFinish += () => Release();
+            _measureDirector.OnFinish += Release;
         }
 
         public sealed override void PlayInternal()

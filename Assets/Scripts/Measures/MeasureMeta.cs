@@ -20,11 +20,18 @@ namespace TTT.Measures
         public virtual Measure Build()
         {
             var measure = Instantiate(MeasurePrefab);
-            measure.name = MeasureName;
-            measure.Setup(this);
-            measure.gameObject.SetActive(true);
-            measure.gameObject.SetActive(false);
-            return measure;
+            try
+            {
+                measure.name = MeasureName;
+                measure.Setup(this);
+                measure.gameObject.SetActive(false);
+                return measure;
+            }
+            catch
+            {
+                Destroy(measure.gameObject);
+                throw;
+            }
         }
     }
 

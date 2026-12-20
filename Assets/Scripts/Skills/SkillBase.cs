@@ -74,6 +74,7 @@ namespace TTT.Skills
 
         public override void Kill()
         {
+            if (State == ObjectEntityState.IsKilled) return;
             State = ObjectEntityState.IsKilled;
             KillInternal();
         }

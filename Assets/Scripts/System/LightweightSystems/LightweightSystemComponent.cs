@@ -21,7 +21,7 @@ namespace TTT.System.LightweightSystems
             public LightweightComponentItem Clone()
             {
                 var item = new LightweightComponentItem();
-                item.Data = Data.Clone();
+                item.Data = Data?.Clone();
                 item.Tokken = Tokken;
                 return item;
             }
@@ -44,7 +44,6 @@ namespace TTT.System.LightweightSystems
 
         public void AddMetaDataCompnoent(MetadataComponent components)
         {
-            Debug.Log($"{gameObject.name} Added Metadata component: {components.gameObject.name}:{components.GetType()}");
             MetaDataComponents[components.GetType()] = components;
         }
         public T GetMetaDataComponent<T>() where T : MetadataComponent
@@ -54,7 +53,7 @@ namespace TTT.System.LightweightSystems
 
         public T Query<T>() where T : LightweightData
         {
-            return Datas[typeof(T)] as T;
+            return Datas.TryGetValue(typeof(T), out var data) ? data as T : null;
         }
 
         private void AddSystemIfValid<T>(LightweightComponentItem item, List<(T Fun, LightweightData Data)> List)
@@ -64,6 +63,9 @@ namespace TTT.System.LightweightSystems
                 List.Add((fun, item.Data));
             }
         }
+
+        // Keep the bound systems alive through OnDestroy, even when their scene manager is gone.
+        private readonly List<(LightweightSystem System, LightweightData Data)> _bindings = new();
 
         private void SetupItem(LightweightComponentItem item)
         {
@@ -79,7 +81,9 @@ namespace TTT.System.LightweightSystems
             Datas[item.Data.GetType()] = item.Data;
 
             item.Data.Bind(this);
-            Manager[item.Tokken].OnAwake(item.Data);
+            var system = Manager[item.Tokken];
+            system.OnAwake(item.Data);
+            _bindings.Add((system, item.Data));
         }
 
         public void Initialize(LightweightSystemComponentMeta Meta)
@@ -88,15 +92,15 @@ namespace TTT.System.LightweightSystems
 
             foreach (var item in Meta.LightweightDataList)
             {
-                SetupItem(item.Clone());
+                Append(item.Clone());
             }
 
-            foreach (var item in LightweightDataList) Manager[item.Tokken].OnInitialize(item.Data);
+            foreach (var item in _bindings) item.System.OnInitialize(item.Data);
         }
 
         public void Initialize()
         {
-            foreach (var item in LightweightDataList) Manager[item.Tokken].OnInitialize(item.Data);
+            foreach (var item in _bindings) item.System.OnInitialize(item.Data);
         }
 
         public void Append(LightweightComponentItem item)
@@ -107,7 +111,9 @@ namespace TTT.System.LightweightSystems
 
         public void Clear()
         {
-            LightweightDataList = new List<LightweightComponentItem>();
+            foreach (var item in _bindings) item.System.OnDestroy(item.Data);
+            _bindings.Clear();
+            LightweightDataList.Clear();
             _onFixedUpdates.Clear();
             _onLateUpdates.Clear();
             _onUpdates.Clear();
@@ -146,12 +152,12 @@ namespace TTT.System.LightweightSystems
 
         public void OnEnable()
         {
-            if(InitializeOnEnabled) foreach (var item in LightweightDataList) Manager[item.Tokken].OnInitialize(item.Data);
+            if(InitializeOnEnabled) foreach (var item in _bindings) item.System.OnInitialize(item.Data);
         }
 
         public void OnDisable()
         {
-            foreach (var item in LightweightDataList) Manager[item.Tokken].OnReleased(item.Data);
+            foreach (var item in _bindings) item.System.OnReleased(item.Data);
             if (!WarmUpMode) Clear();
         }
 
@@ -180,37 +186,43 @@ namespace TTT.System.LightweightSystems
 
         public void OnDestroy()
         {
-            foreach (var item in LightweightDataList) Manager[item.Tokken].OnDestroy(item.Data);
+            foreach (var item in _bindings) item.System.OnDestroy(item.Data);
         }
         public void Start()
         {
-            foreach (var item in LightweightDataList) Manager[item.Tokken].OnStart(item.Data);
+            foreach (var item in _bindings) item.System.OnStart(item.Data);
         }
         public void Update()
         {
-            _onUpdates.ForEach(c => { if (c.Data.IsPlaying) c.Fun.OnUpdate(c.Data); });
+            foreach (var c in _onUpdates)
+                if (c.Data.IsPlaying) c.Fun.OnUpdate(c.Data);
         }
         public void FixedUpdate()
         {
-            _onFixedUpdates.ForEach(c => { if (c.Data.IsPlaying) c.Fun.OnFixedUpdate(c.Data); });
+            foreach (var c in _onFixedUpdates)
+                if (c.Data.IsPlaying) c.Fun.OnFixedUpdate(c.Data);
 
         }
         public void LateUpdate()
         {
-            _onLateUpdates.ForEach(c => { if (c.Data.IsPlaying) c.Fun.OnLateUpdate(c.Data); });
+            foreach (var c in _onLateUpdates)
+                if (c.Data.IsPlaying) c.Fun.OnLateUpdate(c.Data);
         }
 
         public void OnCollisionEnter(Collision collision)
         {
-            _onCollisions.ForEach(c => { if (c.Data.IsPlaying) c.Fun.OnCollisionEnter(c.Data, collision); });
+            foreach (var c in _onCollisions)
+                if (c.Data.IsPlaying) c.Fun.OnCollisionEnter(c.Data, collision);
         }
         public void OnCollisionExit(Collision collision)
         {
-            _onCollisions.ForEach(c => { if (c.Data.IsPlaying) c.Fun.OnCollisionExit(c.Data, collision); });
+            foreach (var c in _onCollisions)
+                if (c.Data.IsPlaying) c.Fun.OnCollisionExit(c.Data, collision);
         }
         public void OnCollisionStay(Collision collision)
         {
-            _onCollisions.ForEach(c=> { if (c.Data.IsPlaying) c.Fun.OnCollisionStay(c.Data, collision); });
+            foreach (var c in _onCollisions)
+                if (c.Data.IsPlaying) c.Fun.OnCollisionStay(c.Data, collision);
         }
     }
 }

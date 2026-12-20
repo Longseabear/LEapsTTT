@@ -44,6 +44,7 @@ namespace TTT.Node
 
         public ActivateInputCursorNodeMeta Config => (MetaData as ActivateInputCursorNodeMeta);
         public CompositeAnimation _RingCursorAnim = null;        
+        private InputPlaneSubSystem _input;
         public UICellMeta TargetCellMeta { get; private set; }
 
         public int Port => Config?.InputPort ?? 0;
@@ -60,8 +61,8 @@ namespace TTT.Node
  
             if (Config.Type == ActiveModeType.OnMouse)
             {
-                var system = UltimateSubsystemManager.Instance.AllocateSubsystem<InputPlaneSubSystem>(ParentMeasure.IdentifierID);
-                system.OnMousePosition += MousePositionEventRecive;
+                _input = UltimateSubsystemManager.Instance.GetSubSystem<InputPlaneSubSystem>();
+                _input.OnMousePosition += MousePositionEventRecive;
             }
             else if (Config.Type == ActiveModeType.OnPoisiton && TargetCellMeta.TargetCell != null)
             {
@@ -73,11 +74,9 @@ namespace TTT.Node
         }
         protected override void OnEndPlay()
         {
-            if(Config.Type == ActiveModeType.OnMouse)
-            {
-                UltimateSubsystemManager.Instance.ReleaseSubsystem<InputPlaneSubSystem>(ParentMeasure.IdentifierID);
-            }
-            _RingCursorAnim.ReleaseStart();
+            if (_input != null) _input.OnMousePosition -= MousePositionEventRecive;
+            _input = null;
+            _RingCursorAnim?.ReleaseStart();
             _RingCursorAnim = null;
             UltimateAnimationManager.Instance.UnregisterAnimationReference(GetTaggedHash());
         }

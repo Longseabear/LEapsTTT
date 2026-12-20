@@ -16,6 +16,7 @@ namespace TTT.Measures
 
         public override void OnPlay()
         {
+            foreach (var cell in UICells) cell?.Unbind();
             var targetUICells = Measure.Runtime.Attacker.GetTargetCells(Components.Length, Measure.Runtime.Generation);
 
             for (int i = 0; i < targetUICells.Count; i++)
@@ -27,7 +28,7 @@ namespace TTT.Measures
 
         public override void OnKilled()
         {
-            foreach (var item in UICells) item.Unbind();
+            foreach (var item in UICells) item?.Unbind();
         }
 
         public override void OnNewGeneration()

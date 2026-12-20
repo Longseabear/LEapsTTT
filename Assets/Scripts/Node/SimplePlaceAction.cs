@@ -36,17 +36,20 @@ namespace TTT.Node
         {
         }
 
+        private InputPlaneSubSystem _input;
+
         protected override void OnEnterPlay()
         {
-            var inputPlane = UltimateSubsystemManager.Instance.AllocateSubsystem<InputPlaneSubSystem>(ParentMeasure.IdentifierID);
-            inputPlane.OnMouseEvent += Recieve;
+            _input = UltimateSubsystemManager.Instance.GetSubSystem<InputPlaneSubSystem>();
+            _input.OnMouseEvent += Recieve;
         }
+
         protected override void OnEndPlay()
         {
-            var inputPlane = UltimateSubsystemManager.Instance.AllocateSubsystem<InputPlaneSubSystem>(ParentMeasure.IdentifierID);
-            inputPlane.OnMouseEvent -= Recieve;
-            UltimateSubsystemManager.Instance.ReleaseSubsystem<InputPlaneSubSystem>(ParentMeasure.IdentifierID);
+            if (_input != null) _input.OnMouseEvent -= Recieve;
+            _input = null;
         }
+
         public override void OnPlay()
         {
         }

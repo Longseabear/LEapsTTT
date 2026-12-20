@@ -10,20 +10,16 @@ namespace TTT.System
 
     public abstract class ObjectEntity : MonoBehaviour
     {
-        private static Dictionary<long, ObjectEntity> Entities;
+        private static readonly Dictionary<long, ObjectEntity> Entities = new();
         public long EntityID { get; private set; } = 0; // Zero is null
 
         public abstract void Kill();
         public static void Clear()
         {
-            if(Entities != null)
-            {
-                foreach (var item in Entities.Values)
-                {
-                    item.Kill();
-                }
-            }
-            Entities = new Dictionary<long, ObjectEntity>();
+            var live = new List<ObjectEntity>(Entities.Values);
+            Entities.Clear();
+            foreach (var item in live)
+                if (item != null) item.Kill();
         }
 
         public void SetID(long id)
@@ -34,20 +30,22 @@ namespace TTT.System
 
         public static void RegisterObjectEntity(long entityID, ObjectEntity entity)
         {
-            if (entityID == 0) return;
             entity.EntityID = entityID;
+            if (entityID == 0) return;
 
 #if UNITY_EDITOR
             if (Entities.ContainsKey(entityID) && Entities[entityID] != entity) 
             {
-                Debug.LogWarning("You are trying re register same entityID object. Now Simply override.");
+                Debug.LogWarning($"Reassigning active entity ID {entityID}.");
             }
 #endif
+            if (Entities.TryGetValue(entityID, out var previous) && previous != entity) previous.EntityID = 0;
             Entities[entityID] = entity;
         }
         public static void UnregisterObjectEntity(long entityID)
         {
             if (entityID == 0) return;
+            if (Entities.TryGetValue(entityID, out var entity)) entity.EntityID = 0;
             Entities.Remove(entityID);
         }
 

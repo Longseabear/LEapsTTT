@@ -7,183 +7,91 @@ using UnityEngine;
 namespace TTT.Core
 {
     [Serializable]
-    public class Board : ISubscriber<CellEvents.OnMouseDownCell>, ISubscriber<CellEvents.OnMouseEnterCell>, ISubscriber<CellEvents.OnMouseExitCell>
+    public class Board : ISubscriber<CellEvents.OnMouseDownCell>
     {
-        public static Vector2Int BoardMaxSize = new Vector2Int(5, 5);
-        public static Vector2Int CenterPivot = new Vector2Int(2, 2);
-        public static Vector2Int InitialOpened = new Vector2Int(3, 3);
-        private Cell[,] _cells { get; set; }
-        public Cell[,] Cells => _cells;
+        public static readonly Vector2Int BoardMaxSize = new Vector2Int(5, 5);
+        public static readonly Vector2Int CenterPivot = BoardMaxSize / 2;
+        public static readonly Vector2Int InitialOpened = new Vector2Int(3, 3);
+        private readonly Cell[,] _cells = new Cell[BoardMaxSize.y, BoardMaxSize.x];
+        private readonly List<Cell[]> _lines = new List<Cell[]>();
+        private readonly List<Cell> _lineBuffer = new List<Cell>(BoardMaxSize.x);
 
-        public Publisher<CellEvents.OnMouseDownCell> CellClickEvent { get; private set; }
+        public Publisher<CellEvents.OnMouseDownCell> CellClickEvent { get; } = new Publisher<CellEvents.OnMouseDownCell>();
+        public Cell this[int y, int x] => _cells[y + CenterPivot.y, x + CenterPivot.x];
+        public Cell this[Vector2Int index] => this[index.y, index.x];
 
         public Board()
         {
-            _cells = new Cell[BoardMaxSize.y, BoardMaxSize.x];
-
-            foreach(var y in GetY())
-            {
-                foreach(var x in GetX())
-                {
-                    this[y, x] = new Cell(new Vector2Int(y, x));
-                    this[y, x].IsEnabled = false;
-                }
-            }
-
-            for(int i = -1; i <= 1; i++)
-            {
-                for(int j = -1; j <= 1; j++)
-                {
-                    this[i, j].IsEnabled = true;
-                }
-            }
-
-            CellClickEvent = new Publisher<CellEvents.OnMouseDownCell>();
-
-            // Event Subscribe
-            foreach (var cell in _cells) cell.MouseEvents.SubscribeAll(this); 
-        }
-
-        public IEnumerable<int> GetX()
-        {
-            for (int i = 0; i < BoardMaxSize.x; i++) yield return i - CenterPivot.x;
-        }
-        public IEnumerable<int> GetY()
-        {
-            for (int i = 0; i < BoardMaxSize.y; i++) yield return i - CenterPivot.y;
-        }
-
-        public IEnumerable<Cell> GetAllCell()
-        {
-            foreach(int i in GetY())
-            {
-                foreach (int j in GetX())
-                {
-                    yield return this[i, j];
-                }
-            }
-        }
-
-        public void Recieve(CellEvents.OnMouseDownCell data)
-        {
-            CellClickEvent.Notify(data);
-        }
-
-        public void Recieve(CellEvents.OnMouseEnterCell data)
-        {
-        }
-
-        public void Recieve(CellEvents.OnMouseExitCell data)
-        {
-        }
-
-        public Cell this[int y, int x]
-        {
-            get
-            {
-                return _cells[y + CenterPivot.y, x + CenterPivot.x];
-            }
-            set
-            {
-                _cells[y + CenterPivot.y, x + CenterPivot.x] = value;
-            }
-        }
-        public Cell this[Vector2Int index]
-        {
-            get
-            {
-                return _cells[index.y + CenterPivot.y, index.x + CenterPivot.x];
-            }
-            set
-            {
-                _cells[index.y + CenterPivot.y, index.x + CenterPivot.x] = value;
-            }
-        }
-
-        public bool IsValidIndex(Vector2Int pos) => IsValidIndex(pos.y, pos.x);
-        public bool IsValidIndex(int y, int x) => y >= -CenterPivot.y && y <= CenterPivot.y && x >= -CenterPivot.x && x <= CenterPivot.x;
-
-        public IEnumerable<Cell> GetActivatedVerticalCells(int x)
-        {
-            foreach(int y in GetY())
-            {
-                if (!this[y, x].IsEnabled) continue;
-                yield return this[y, x];
-            }
-        }
-        public IEnumerable<List<Cell>> GetAllActivatedVerticalCells()
-        {
-            foreach (int x in GetX()) yield return GetActivatedVerticalCells(x).ToList();
-        }
-        public IEnumerable<Cell> GetActivatedHorizontalCells(int y)
-        {
+            foreach (int y in GetY())
             foreach (int x in GetX())
             {
-                if (!this[y, x].IsEnabled) continue;
-                yield return this[y, x];
-            }
-        }
-        public IEnumerable<List<Cell>> GetAllActivatedHorizontalCells()
-        {
-            foreach (int y in GetY()) yield return GetActivatedHorizontalCells(y).ToList();
-        }
-
-        public IEnumerable<Cell> GetActivatedSlashCells(int b)
-        {
-            if (-BoardMaxSize.x < b && b <= 0)
-            {
-                for(int x = b, y = CenterPivot.y; x < b + BoardMaxSize.x; x++, y--)
+                var cell = new Cell(new Vector2Int(x, y))
                 {
-                    if (!IsValidIndex(y, x) || !this[y, x].IsEnabled) continue;
-                    yield return this[y, x];
-                }
+                    IsEnabled = Math.Abs(x) <= InitialOpened.x / 2 && Math.Abs(y) <= InitialOpened.y / 2
+                };
+                _cells[y + CenterPivot.y, x + CenterPivot.x] = cell;
+                cell.MouseEvents.OnMouseDown.Subscribe(this);
             }
+
+            // Cache geometry only. Cell ownership and the enabled area change during play.
+            foreach (int y in GetY()) _lines.Add(Line(y, -CenterPivot.x, 0, 1));
+            foreach (int x in GetX()) _lines.Add(Line(-CenterPivot.y, x, 1, 0));
+            for (int b = 1 - BoardMaxSize.x; b <= 0; b++) _lines.Add(Line(CenterPivot.y, b, -1, 1));
+            for (int b = 0; b < BoardMaxSize.x; b++) _lines.Add(Line(CenterPivot.y, b, -1, -1));
         }
-        public IEnumerable<List<Cell>> GetAllActivatedSlashCells()
+
+        private Cell[] Line(int y, int x, int dy, int dx)
         {
-            for (int x = -BoardMaxSize.x + 1; x <= 0; x++) yield return GetActivatedSlashCells(x).ToList();
+            var line = new List<Cell>(BoardMaxSize.x);
+            for (int i = 0; i < BoardMaxSize.x; i++, y += dy, x += dx)
+                if (IsValidIndex(y, x)) line.Add(this[y, x]);
+            return line.ToArray();
         }
-        public IEnumerable<Cell> GetActivatedBackSlashCells(int b)
+
+        public IEnumerable<int> GetX() => Enumerable.Range(-CenterPivot.x, BoardMaxSize.x);
+        public IEnumerable<int> GetY() => Enumerable.Range(-CenterPivot.y, BoardMaxSize.y);
+        public IEnumerable<Cell> GetAllCell()
         {
-            if (0 <= b && b < BoardMaxSize.x)
+            foreach (var cell in _cells) yield return cell;
+        }
+
+        public void Recieve(CellEvents.OnMouseDownCell data) => CellClickEvent.Notify(data);
+
+        public bool IsValidIndex(Vector2Int pos) => IsValidIndex(pos.y, pos.x);
+        public bool IsValidIndex(int y, int x) =>
+            (uint)(y + CenterPivot.y) < BoardMaxSize.y && (uint)(x + CenterPivot.x) < BoardMaxSize.x;
+
+        private IEnumerable<Cell> EnabledLine(int direction, int offset)
+        {
+            if ((uint)offset >= BoardMaxSize.x) yield break;
+            foreach (var cell in _lines[direction * BoardMaxSize.x + offset])
+                if (cell.IsEnabled) yield return cell;
+        }
+
+        public IEnumerable<Cell> GetActivatedHorizontalCells(int y) => EnabledLine(0, y + CenterPivot.y);
+        public IEnumerable<Cell> GetActivatedVerticalCells(int x) => EnabledLine(1, x + CenterPivot.x);
+        public IEnumerable<Cell> GetActivatedSlashCells(int b) => EnabledLine(2, b + BoardMaxSize.x - 1);
+        public IEnumerable<Cell> GetActivatedBackSlashCells(int b) => EnabledLine(3, b);
+
+        public bool TryGetWin(out GamePlayEvents.WinData result)
+        {
+            result = null;
+            foreach (var line in _lines)
             {
-                for (int x = b, y = CenterPivot.y; x > b - BoardMaxSize.x; x--, y--)
-                {
-                    if (!IsValidIndex(y, x) || !this[y, x].IsEnabled) continue;
-                    yield return this[y, x];
-                }
+                _lineBuffer.Clear();
+                foreach (var cell in line)
+                    if (cell.IsEnabled) _lineBuffer.Add(cell);
+
+                int winner = _lineBuffer.GetWinner();
+                if (winner <= 0) continue;
+                result ??= new GamePlayEvents.WinData();
+                result.WinPlayer = winner;
+                result.Append(new List<Cell>(_lineBuffer));
             }
-        }
-        public IEnumerable<List<Cell>> GetAllActivatedBackSlashCells()
-        {
-            for (int x = 0; x < BoardMaxSize.x; x++) yield return GetActivatedBackSlashCells(x).ToList();
+            return result != null;
         }
 
-        private readonly List<Cell> _lineBuffer = new List<Cell>(BoardMaxSize.x);
-
-        public GamePlayEvents.WinData CheckFinish()
-        {
-            var result = new GamePlayEvents.WinData();
-
-            // Preserve evaluation order when more than one line wins on the same frame.
-            foreach (int y in GetY()) CheckLine(GetActivatedHorizontalCells(y), result);
-            foreach (int x in GetX()) CheckLine(GetActivatedVerticalCells(x), result);
-            for (int b = 1 - BoardMaxSize.x; b <= 0; b++) CheckLine(GetActivatedSlashCells(b), result);
-            for (int b = 0; b < BoardMaxSize.x; b++) CheckLine(GetActivatedBackSlashCells(b), result);
-
-            return result;
-        }
-
-        private void CheckLine(IEnumerable<Cell> cells, GamePlayEvents.WinData result)
-        {
-            _lineBuffer.Clear();
-            _lineBuffer.AddRange(cells);
-            int winner = _lineBuffer.GetWinner();
-            if (winner <= 0) return;
-
-            result.WinPlayer = winner;
-            // The result must retain its cells after the buffer is reused.
-            result.Append(new List<Cell>(_lineBuffer));
-        }
+        public GamePlayEvents.WinData CheckFinish() =>
+            TryGetWin(out var result) ? result : new GamePlayEvents.WinData();
     }
 }

@@ -1,0 +1,7 @@
+{
+    "name": "TTT.Simulation",
+    "rootNamespace": "TTT.Simulation",
+    "noEngineReferences": true,
+    "overrideReferences": true,
+    "autoReferenced": true
+}

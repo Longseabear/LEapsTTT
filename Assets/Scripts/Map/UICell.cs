@@ -16,6 +16,7 @@ namespace TTT.Map
         private UltimateSimulationManager SM => UltimateSimulationManager.Instance;
 
         private Color _originColor;
+        private int _lastPlayer = -1;
 
         public void Awake()
         {
@@ -49,9 +50,9 @@ namespace TTT.Map
 
         public void LateUpdate()
         {
-            if (Cell.AssignedPlayer == 0) GetComponent<Renderer>().material.color = _originColor;
-            else if (Cell.AssignedPlayer == 1) GetComponent<Renderer>().material.color = Color.red;
-            else if (Cell.AssignedPlayer == 2) GetComponent<Renderer>().material.color = Color.blue;
+            if (Cell == null || _lastPlayer == Cell.AssignedPlayer) return;
+            _lastPlayer = Cell.AssignedPlayer;
+            _material.color = _lastPlayer switch { 1 => Color.red, 2 => Color.blue, _ => _originColor };
         }
     }
 }

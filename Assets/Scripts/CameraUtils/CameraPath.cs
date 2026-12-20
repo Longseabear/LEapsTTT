@@ -1,6 +1,5 @@
 ﻿using Sirenix.OdinInspector;
 using System.Collections;
-using Unity.EditorCoroutines.Editor;
 using UnityEngine;
 using System.Collections.Generic;
 using DG.Tweening;
@@ -8,6 +7,7 @@ using UnityEngine.UIElements;
 using System;
 #if UNITY_EDITOR
 using UnityEditor;
+using Unity.EditorCoroutines.Editor;
 #endif
 
 namespace TTT.CameraUtils
@@ -133,6 +133,7 @@ namespace TTT.CameraUtils
             return (controlPoint1, controlPoint2);
         }
 
+#if UNITY_EDITOR
         void OnDrawGizmos()
         {
            
@@ -180,6 +181,7 @@ namespace TTT.CameraUtils
             }
         }
 
+#endif
         private Vector3 initialPosition;
         private Quaternion initialRotation;
         public float Delay = 0.5f;

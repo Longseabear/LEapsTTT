@@ -5,7 +5,7 @@ namespace TTT.Actions
 {
 
     [Serializable]
-    public abstract class ActionEvent : Event
+    public abstract class ActionEvent : Event, TTT.Simulation.IStepAction
     {
         public abstract void Execute();
         public abstract void Cancle();

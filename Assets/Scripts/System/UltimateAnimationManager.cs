@@ -52,14 +52,20 @@ namespace TTT.System
 
             Instance = this;
         }
+        public void ReleaseActive()
+        {
+            _AnimationWrapper?.Clear();
+            if (InstanceAnimation.ActiveAnimations == null) return;
+            foreach (var animation in InstanceAnimation.ActiveAnimations.ToArray())
+                if (animation != null) animation.Kill();
+            InstanceAnimation.ActiveAnimations.Clear();
+        }
+
         public void Clear()
         {
-            if (InstanceAnimations != null && InstanceAnimations.Count > 0)
+            ReleaseActive();
+            if (InstanceAnimations != null)
             {
-                foreach (var animations in InstanceAnimation.ActiveAnimations.ToList())
-                {
-                    animations.Kill();
-                }
                 foreach (var component in InstanceAnimations.Values)
                 {
                     component.InstanceAnimationClear();
@@ -74,7 +80,7 @@ namespace TTT.System
             InstanceAnimations = new Dictionary<Type, InstanceAnimation>();
             _AnimationWrapper = new Dictionary<int, InstanceAnimationBase>();
 
-            InstanceAnimationStore = new GameObject("AniamtionPools").transform;
+            InstanceAnimationStore = new GameObject("AnimationPools").transform;
             //dbParent.transform.parent = transform;
 
             var components = gameObject.GetComponentsInChildren<InstanceAnimation>(true);
@@ -86,7 +92,7 @@ namespace TTT.System
         }
         public void OnEnable()
         {
-            Initialize();
+            if (Instance == this && InstanceAnimations == null) Initialize();
         }
     }
 }

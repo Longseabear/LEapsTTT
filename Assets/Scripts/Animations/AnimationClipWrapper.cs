@@ -7,7 +7,9 @@ using System.Text;
 using System.Threading;
 using TTT.Common;
 using Unity.VisualScripting.FullSerializer;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 
 namespace TTT.Animations
@@ -54,6 +56,7 @@ namespace TTT.Animations
             Group = rhs.GetGroup();
         }
 
+#if UNITY_EDITOR
         [Button("AnimationPropertyDebug")]
         public void AnimationPropertyDebug()
         {
@@ -68,8 +71,10 @@ namespace TTT.Animations
             Debug.Log($"Clip Group: {GetClipGroup()}");
         }
 
+#endif
         public string GetClipGroup()
         {
+#if UNITY_EDITOR
             if(Clip != null)
             {
                 var bindings = AnimationUtility.GetCurveBindings(Clip); 
@@ -99,10 +104,13 @@ namespace TTT.Animations
                     Group = BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
                     return Group;
                 }
-                throw new Exception("AnimClip SHA256 trasnfering fail");
             }
-            return "";
+#endif
+            return Clip != null ? Clip.name : string.Empty;
         }
+
+        public AnimationClipWrapper WithLayer(string layer) =>
+            new AnimationClipWrapper(this) { Layer = layer };
 
         public AnimationClipWrapper(AnimationClip clip, string layer, float startTime=0.0f, float speed=1.0f)
         {

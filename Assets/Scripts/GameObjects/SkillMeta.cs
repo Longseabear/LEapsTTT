@@ -2,7 +2,6 @@
 using TTT.Rhythms;
 using TTT.Skills;
 using TTT.System;
-using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 
 namespace TTT.GameObjects
@@ -41,6 +40,8 @@ namespace TTT.GameObjects
                 SkillBase = UltimateSkillManager.Instance.WarmUp(Identifier, SkillBase);
             }
         }
+
+        public void Unbind() => Parameter = null;
 
         public void Bind(SkillBase.SkillParameter param)
         {

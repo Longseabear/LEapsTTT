@@ -39,7 +39,7 @@ namespace TTT.Players
             Meta = playerMeta;
         }
 
-        public void Initialize(int id)
+        internal void Initialize(int id, Func<MeasureMeta, Measure> build)
         {
             PlayerID = id;
 
@@ -48,11 +48,11 @@ namespace TTT.Players
             
             // Attribute
             PlaceAttribute = Meta.PlaceAttribute.Clone() as PlaceAttribute;
-            SimpleAttackMeasure = Meta.SimplePlaceActionMeta.Build() as Measure;
+            SimpleAttackMeasure = build(Meta.SimplePlaceActionMeta);
             SymbolColor = Meta.SymbolColor;
 
-            Skills = new Measure[Meta.Skills.Length];
-            for (int i = 0; i < Meta.Skills.Length; i++) Skills[i] = Meta.Skills[i].Build();
+            Skills = new Measure[Meta.Skills?.Length ?? 0];
+            for (int i = 0; i < Skills.Length; i++) Skills[i] = build(Meta.Skills[i]);
         }
         public abstract Measure EvaluateAttackMeasure();
 
@@ -70,12 +70,14 @@ namespace TTT.Players
 
         public virtual List<UICell> GetTargetCells(int want, int seed)
         {
-            // Random 
-            Board board = UltimateGamePlay.Instance.UIBoard.Board;
-            List<Cell> freeCells = board.GetAllCell().Where(cell => cell.IsEnabled && !cell.IsAssigned).ToList();
-            freeCells.Shuffle(seed);
-            var cells = freeCells.Take(want).ToList();
-            return cells.Select(c => UltimateGamePlay.Instance.UIBoard.CellToUICell[c]).ToList();
+            var view = UltimateGamePlay.Instance.UIBoard;
+            var cells = new List<UICell>();
+            foreach (var cell in view.Board.GetAllCell())
+                if (cell.IsEnabled && !cell.IsAssigned) cells.Add(view.CellToUICell[cell]);
+
+            cells.Shuffle(seed);
+            if (cells.Count > want) cells.RemoveRange(want, cells.Count - want);
+            return cells;
         }
     }
 }

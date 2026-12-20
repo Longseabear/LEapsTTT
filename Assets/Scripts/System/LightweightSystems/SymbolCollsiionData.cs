@@ -41,7 +41,7 @@ namespace TTT.System.LightweightSystems
         {
             IsStay = false;
             IsCollisionEnterToCell = false;
-            IsCollisionEnterToCell = false;
+            IsCollisionStayToCell = false;
             _LastPosition = Vector3.zero;
             TargetRigidBody = null;
         }

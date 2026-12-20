@@ -50,6 +50,7 @@ namespace TTT.GameObjects
             MouseDowned = Input.GetMouseButtonDown(0);
             if (TrackOnMouseOver || MouseDowned)
             {
+                ContactWorldPosition = null;
                 ScreenPoint = Input.mousePosition;
                 Ray ray = Camera.main.ScreenPointToRay(ScreenPoint.Value);
                 if (UnityEngine.Physics.Raycast(ray, out RaycastHit hitInfo, float.MaxValue, _layerMask))

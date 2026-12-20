@@ -47,17 +47,16 @@ namespace TTT.Animations
         public void Bake()
         {
             controller.Setup().Append(Config.FadeInAnimClip, Config.FadeOutAnimClip, Config.ScaleDownAnimClip);
-            AnimationClipWrapper Release = new AnimationClipWrapper(Config.FadeOutAnimClip.Clip, ReleaseLayerName);
+            AnimationClipWrapper Release = Config.FadeOutAnimClip.WithLayer(ReleaseLayerName);
             controller.Append(Release);
-
-            controller.OnAnimationInternalReleased += () => ReleaseStart();
-            controller.OnAnimationInternalKilled += () => Kill();
         }
 
         public void Awake()
         {
             controller = GetComponent<AnimationPlayableWrapperController>();
             Bake();
+            controller.OnAnimationInternalReleased += () => ReleaseStart();
+            controller.OnAnimationInternalKilled += Kill;
             RingRenderer = GetComponentInChildren<Renderer>();
         }
 
@@ -81,12 +80,12 @@ namespace TTT.Animations
 
         protected override void InitializeInternal(InstanceAnimationConfigurationBase configure)
         {
-            bool needBake = true;
+            bool needBake = false;
             if(configure is Configuration config)
             {
-                needBake &= Config.FadeInAnimClip.CopyProperty(config.FadeInAnimClip);
-                needBake &= Config.ScaleDownAnimClip.CopyProperty(config.ScaleDownAnimClip);
-                needBake &= Config.FadeOutAnimClip.CopyProperty(config.FadeOutAnimClip);
+                needBake |= Config.FadeInAnimClip.CopyProperty(config.FadeInAnimClip);
+                needBake |= Config.ScaleDownAnimClip.CopyProperty(config.ScaleDownAnimClip);
+                needBake |= Config.FadeOutAnimClip.CopyProperty(config.FadeOutAnimClip);
             }
             controller.EndType = Config.EndType;
             if (needBake)

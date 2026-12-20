@@ -1,5 +1,4 @@
-﻿using Sirenix.OdinInspector.Editor;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace TTT.Skills
 {

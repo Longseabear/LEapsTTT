@@ -1,4 +1,4 @@
-using UnityEngine.TestTools.Constraints;
+﻿using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
 using NUnit.Framework;
 using TTT.Core;
@@ -59,6 +59,14 @@ public class BoardTests
         Place(0, -1);
         Place(0, 0);
         Assert.AreEqual(0, board.CheckFinish().WinPlayer);
+    }
+
+    [Test]
+    public void CheckingAnUnfinishedBoardDoesNotAllocate()
+    {
+        Place(1, 1);
+        Assert.IsFalse(board.TryGetWin(out _));
+        Assert.That(() => { board.TryGetWin(out _); }, Is.Not.AllocatingGCMemory());
     }
 
     [Test]

@@ -46,86 +46,34 @@ namespace TTT.Node
         {
             return new AutoSimplePlaceAction(MetaData as AutoSimplePlaceActionMeta);
         }
-        private float _timingOffset { get; set; }
-        public UICellMeta UICellMeta { get; private set; }
-        public int Port { get; private set; }
-
-        public bool Placed { get; private set; }
-
-        private Transform DebugObject;
-        private StepEventTask _taskTokken;
-
-        private long _TargetStep { get; set; }
-
-        protected override void OnNewGeneration()
-        {
-            Placed = false;
-        }
+        private UICellMeta _target;
+        private StepEventTask _task;
+        private long _targetStep;
+        private int Port { get; }
 
         protected override void InitializeInternal()
         {
             base.InitializeInternal();
-            _TargetStep = (Director.TimeToMeasureTime((float)StartTime) + _pivotPosition).TimeToStep();
-            UICellMeta = ParentMeasure.ConnectPort(Port).GetMetaDataComponent<UICellMeta>();
+            _targetStep = (Director.TimeToMeasureTime((float)StartTime) + _pivotPosition).TimeToStep();
+            _target = ParentMeasure.ConnectPort(Port).GetMetaDataComponent<UICellMeta>();
         }
 
         protected override void OnEnterPlay()
         {
-            float minDelta = Mathf.Min(1.0f - Pivot, Pivot);
-            _timingOffset = 0.0f; //;UnityEngine.Random.Range(-(float)Length * minDelta, (float)Length * minDelta); deprecated
-
-            bool isFirst = false;
-            var inputPlane = UltimateSubsystemManager.Instance.AllocateSubsystem<InputPlaneSubSystem>(this.GetMTGID());
-            if (isFirst)
-            {
-                float targetHeight = (inputPlane.transform.position.y + base.Player.PlaceAttribute.Height) / 2;
-                inputPlane.transform.position = new Vector3(0, targetHeight, 0);
-            }
-
-            //DebugObject = GameObject.Instantiate(UltimateDebugManager.Instance.DebugSphere);
-
-            inputPlane.OnMouseEvent += Recieve;
-            inputPlane.OnMousePosition += MousePositionEventRecive;
-
-            // Register
-            _taskTokken = ParentMeasure.RegisterStepEventTask(_TargetStep, PlaceFunction);
+            _task = ParentMeasure.RegisterStepEventTask(_targetStep, PlaceFunction);
         }
 
-        private void MousePositionEventRecive(bool hit, Vector3 position)
-        {
-            //if(hit) DebugObject.transform.position = position;
-        }
+        public override void OnPlay() { }
 
-        private void Recieve(MouseEvents.OnMouseDown down)
+        private void PlaceFunction()
         {
-        }
-
-        public override void OnPlay()
-        {
-        }
-
-        public void PlaceFunction()
-        {
-            // Attacker
-            if (!Placed && UICellMeta is not null)
-            {
-                Vector3 spawnPosition = UICellMeta.TargetCell.transform.position;
-                Debug.Log($"Place! {ParentMeasure.MeasureName}: {Time.time}");
-
-                PlaceSymbol(spawnPosition, this.GetMTGID());
-                Placed = true;
-                //var symbol = ObjectEntity.GetObject<Symbol>(IdentifierHelper.GetIdentifier(ParentMeasure, Tag, Generation));
-            }
+            if (_target.TargetCell != null) PlaceSymbol(_target.TargetCell.transform.position, this.GetMTGID());
         }
 
         protected override void OnEndPlay()
         {
-            var inputPlane = UltimateSubsystemManager.Instance.AllocateSubsystem<InputPlaneSubSystem>();
-            inputPlane.OnMouseEvent -= Recieve;
-            inputPlane.OnMousePosition -= MousePositionEventRecive;
-            UltimateSubsystemManager.Instance.ReleaseSubsystem<InputPlaneSubSystem>(ParentMeasure.IdentifierID);
-
-            _taskTokken.Expired = true;
+            if (_task != null) _task.Expired = true;
+            _task = null;
         }
     }
 }

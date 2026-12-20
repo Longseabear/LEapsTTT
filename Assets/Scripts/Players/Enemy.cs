@@ -12,8 +12,8 @@ namespace TTT.Players
         public override Measure EvaluateAttackMeasure()
         {
             float p = UnityEngine.Random.Range(0f, 1f);
-            if (p < 0.7f) return SimpleAttackMeasure;
-            return Skills[UnityEngine.Random.Range(0, Skills.Length-1)];
+            if (Skills.Length == 0 || p < 0.7f) return SimpleAttackMeasure;
+            return Skills[UnityEngine.Random.Range(0, Skills.Length)];
         }
     }
 }

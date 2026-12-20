@@ -92,7 +92,9 @@ namespace TTT.System.SubSystems
                     break;
             }
 
-            Ray ray = Camera.main.ScreenPointToRay(TargetPosition);
+            if (TargetCamera == null) TargetCamera = Camera.main;
+            if (TargetCamera == null) return;
+            Ray ray = TargetCamera.ScreenPointToRay(TargetPosition);
             Vector3 targetPosition = Vector3.zero;
 
             if (Mathf.Abs(ray.direction.y) > Mathf.Epsilon)

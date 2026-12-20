@@ -1,6 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
-using TTT.Core;
 
 namespace TTT.Core.Events
 {
@@ -12,7 +10,12 @@ namespace TTT.Core.Events
             public List<List<Cell>> WinningCells { get; private set; } = new List<List<Cell>>();
             public Cell GetWinningCell()
             {
-                return WinningCells.SelectMany(list => list).OrderByDescending(cell => cell.LastAssignedTime).FirstOrDefault();
+                Cell latest = null;
+                foreach (var line in WinningCells)
+                foreach (var cell in line)
+                    if (cell.AssignedPlayer == WinPlayer && (latest == null || cell.LastAssignedTime > latest.LastAssignedTime))
+                        latest = cell;
+                return latest;
             }
             public void Append(List<Cell> cells)
             {
