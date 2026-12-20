@@ -1,12 +1,11 @@
 ﻿using Sirenix.OdinInspector;
-using System.Collections.Generic;
+using System;
+using TTT.CameraUtils;
 using TTT.Core;
-using TTT.GmaeObject;
+using TTT.GameObjects;
 using TTT.Map;
 using TTT.Measures;
 using TTT.Players;
-using TTT.Rhythms;
-using TTT.Simulation;
 using UnityEngine;
 using Timer = TTT.Rhythms.Timer;
 
@@ -16,12 +15,36 @@ namespace TTT.System
     public partial class UltimateGamePlay : MonoBehaviour
     {
         public static UltimateGamePlay Instance { get; private set; }
+        public CameraDirector CameraDirector;
+
         [ShowInInspector] public UIBoard UIBoard { get; private set; }
         [ShowInInspector] public Measure CurrentMeasure { get; set; }
-        [ShowInInspector] public Player Attacker { get;  set; }
+        [ShowInInspector] public Player Attacker { get; set; }
         [ShowInInspector] public Player Defender { get; set; }
 
+        
         public Board Board => UIBoard.Board;
+        public void ClearGame()
+        {
+            UltimateSimulationManager.Instance.Clear();
+            UltimateAnimationManager.Instance.Clear();
+
+            UltimateSimulationManager.Instance.IsPlaying = false;
+        }
+        public void NewGame(Player player1, Player player2)
+        {
+            UltimateSimulationManager.Instance.IsPlaying = true;
+
+            UltimateAnimationManager.Instance.Initialize();
+            try
+            {
+                UltimateSimulationManager.Instance.Initialize(player1, player2);
+            }catch (Exception e)
+            {
+                Debug.LogError("StartFail!");
+                throw new Exception("Start Fail", e);
+            }
+        }
 
         public void OnValidate()
         {
@@ -33,6 +56,11 @@ namespace TTT.System
             UIBoard = GetComponent<UIBoard>();
         }
 
+        public Player GetPlayer(int id)
+        {
+            if (Attacker.PlayerID == id) return Attacker;
+            else return Defender;
+        }
 
         public void PlayerSwap()
         {
@@ -103,7 +131,7 @@ namespace TTT.System
         public void ClearBoard()
         {
             Debug.Log($"Request Clear Board {UltimatePrefabManager.Instance.GetActiveInstances<Symbol>().Count}");
-            UltimatePrefabManager.Instance.GetActiveInstances<Symbol>().ForEach(symbol => symbol.ReleaseSmooth());
+            UltimatePrefabManager.Instance.GetActiveInstances<Symbol>().ForEach(symbol => symbol.Release());
             // UIBoard.Initialize();
         }
     }

@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Sirenix.OdinInspector;
+using System;
+using TTT.Notes.FlowNode;
 using TTT.Rhythms;
 using TTT.Simulation;
 using TTT.System;
@@ -11,35 +13,32 @@ namespace TTT.Measures
     [RequireComponent(typeof(PlayableDirector))]
     public class MeasureDirector : PrefabPoolable, ISimulationable
     {
-        [Serializable]
-        public struct MeasureDirectorMeta
-        {
-            public bool IsPlaying;
-            public TimelineAsset Measure;
-
-            public MeasureDirectorMeta(bool isPlaying, TimelineAsset measure)
-            {
-                IsPlaying = isPlaying;
-                Measure = measure;
-            }
-            public MeasureDirectorMeta(MeasureDirector director)
-            {
-                IsPlaying = director.IsPlaying;
-                Measure = director.PlayableDirector.playableAsset as TimelineAsset;
-            }
-
-            public void Restore(MeasureDirector director)
-            {
-                director.IsPlaying = IsPlaying;
-                director.PlayableDirector.playableAsset = Measure;
-            }
-        }
-
         public PlayableDirector PlayableDirector { get; private set; }
 
+        [ShowInInspector]
         public Measure ParentMeasure { get; private set; }
 
+        public event Action OnFinish;
+
+        public float TimeOffset { get; private set; } = 0;
+
         public bool IsPlaying { get; private set; }
+
+        public float GetCurrentTime => ParentMeasure.Timer.ElapsedTime + TimeOffset;
+
+        public float TimeToMeasureTime(float t)
+        {
+            return t - TimeOffset;
+        }
+        public MeasureTimer GenerateSubMeasureTimer(float t)
+        {
+            return ParentMeasure.Timer.MakeSubMeasureTimer(t - TimeOffset);
+        }
+
+        public override void Kill()
+        {
+            UltimatePrefabManager.Instance.Release(this);
+        }
 
         private void Awake()
         {
@@ -47,19 +46,21 @@ namespace TTT.Measures
             IsPlaying = false;
         }
 
-        public void Initialize(Measure measure, MeasureDirectorMeta MeasureDirectorMeta)
+        public void Setup(Measure measure, TimelineAsset Timeline, Action<FlowNodeTrack> FlowNodeInitFunction = null)
         {
             ParentMeasure = measure;
+            TimeOffset = measure.MeasureStartPoint;
 
-            if(PlayableDirector.playableAsset != null)
+            if (PlayableDirector.playableAsset != null)
             {
                 PlayableDirector.Stop();
             }
+            OnFinish = null;
 
-            IsPlaying = MeasureDirectorMeta.IsPlaying;
+            PlayableDirector.playableAsset = Timeline;
 
-            PlayableDirector.playableAsset = MeasureDirectorMeta.Measure;
-            PlayableDirector.time = ParentMeasure.Runtime.Timer.ElapsedTime;
+            PlayableDirector.RebuildGraph();    
+            PlayableDirector.playableGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
 
             // Set Audiosource
             foreach (PlayableBinding output in PlayableDirector.playableAsset.outputs)
@@ -68,43 +69,68 @@ namespace TTT.Measures
                 {
                     PlayableDirector.SetGenericBinding(output.sourceObject, Camera.main.GetComponent<AudioSource>());
                 }
-            }
-            PlayableDirector.RebuildGraph();
-            PlayableDirector.playableGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                else if (output.streamName.StartsWith("#"))
+                {
+                    var gameObject = transform.Find(output.streamName).gameObject;
 
+                    if (gameObject)
+                    {
+                        PlayableDirector.SetGenericBinding(output.sourceObject, gameObject);
+                    }
+                }
+                
+                if (output.sourceObject is FlowNodeTrack flowNodeTrack)
+                {
+                    FlowNodeInitFunction?.Invoke(flowNodeTrack);
+                }
+            }
+        }
+
+        public void Play()
+        {
             // In Playtime, Called OnPlayableCreate() and set node director.
+            PlayableDirector.time = GetCurrentTime;
             PlayableDirector.Play();
+            PlayableDirector.Evaluate();
+            IsPlaying = true;
         }
 
         public void Simulate()
         {
+            if (!IsPlaying && PlayableDirector.state == PlayState.Paused) return;
+            
             if (PlayableDirector.extrapolationMode == DirectorWrapMode.Loop)
             {
-                PlayableDirector.time = (ParentMeasure.Runtime.Timer.ElapsedTime % PlayableDirector.duration);
+                PlayableDirector.time = (GetCurrentTime % PlayableDirector.duration);
                 //PlayableDirector.playableGraph.Evaluate(0.02f);
             }
             else
             {
                 //PlayableDirector.playableGraph.Evaluate(0.02f);
-                PlayableDirector.time = (ParentMeasure.Runtime.Timer.ElapsedTime);
+                PlayableDirector.time = (GetCurrentTime);
             }
-            PlayableDirector.Evaluate();
 
+            if (PlayableDirector.state == PlayState.Playing && PlayableDirector.time <= PlayableDirector.playableAsset.duration)
+            {
+                PlayableDirector.Evaluate();
+            }
+            else
+            {
+                PlayableDirector.Pause();
+                IsPlaying = false;
+                OnFinish?.Invoke();
+            }
         }
 
+        public void Stop()
+        {
+            // PlayableDirector.Stop(); Don't use stop. 
+        }
         public override void OnReleased()
         {
-            PlayableDirector.Stop();
-        }
-
-        public override object Save()
-        {
-            return new MeasureDirectorMeta(this);
-        }
-
-        public override void Restore(object parameter)
-        {
-            throw new NotImplementedException("MeasureDirector must be initialized with Measure. Use initialize()");
+            if (PlayableDirector == null || PlayableDirector.gameObject == null) return;
+            OnFinish = null;
+            PlayableDirector?.Stop();
         }
     }
 }

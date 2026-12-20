@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e54477f2d3683b344a9612e5ea71dee9, type: 3}
+  m_Name: SymbolDefaultComponentMeta
+  m_EditorClassIdentifier: 
+  LightweightDataList:
+  - Data:
+      rid: 6823623192640749570
+    Tokken: 0
+  - Data:
+      rid: 6823623192640749571
+    Tokken: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: 6823623192640749570
+      type: {class: SymbolCollsiionData, ns: TTT.System.LightweightSystems, asm: Assembly-CSharp}
+      data:
+        IsPlaying: 1
+    - rid: 6823623192640749571
+      type: {class: SymbolFirstCollisionData, ns: TTT.System.LightweightSystems, asm: Assembly-CSharp}
+      data:
+        IsPlaying: 1
+        FirstIn: 0

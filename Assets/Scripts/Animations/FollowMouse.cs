@@ -1,4 +1,5 @@
 ﻿using TTT.System;
+using TTT.System.SubSystems;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -6,19 +7,14 @@ namespace TTT.Animations
 {
     public class FollowMouse : MonoBehaviour
     {
-        private void Update()
+        private InputPlaneSubSystem _InputPlaneSubSystem;
+        public void Start()
         {
-            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-            RaycastHit hit;
-
-            if (UnityEngine.Physics.Raycast(ray, out hit))
-            {
-                Vector3 mousePosition = hit.point;
-                mousePosition.y = transform.position.y;
-                transform.position = mousePosition;
-            }
-
+            _InputPlaneSubSystem = UltimateSubsystemManager.Instance.GetSubSystem<InputPlaneSubSystem>();
         }
-
+        public void Update()
+        {
+            if(_InputPlaneSubSystem.HitSuccess) transform.position = _InputPlaneSubSystem.GetMouseHitPoint;
+        }
     }
-}
+}  

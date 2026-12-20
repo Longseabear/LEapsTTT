@@ -26,7 +26,9 @@ namespace TTT.Notes.FlowNode
             PlayableDirector director = owner.GetComponent<PlayableDirector>();
             MeasureDirector measureDirector = owner.GetComponent<MeasureDirector>();
 
-            clone.NodeInitialize(new FlowNodeClipInfo(measureDirector?.ParentMeasure ?? null, playable, GetTimelineClip(director)));
+            if (Application.isPlaying) clone.NodeInitialize(new FlowNodeClipInfo(measureDirector?.ParentMeasure ?? null, playable, GetTimelineClip(director), measureDirector));
+    
+            //clone.targetObject = TargetObject.Resolve(graph.GetResolver());
 
             return playable;
         }
@@ -49,12 +51,11 @@ namespace TTT.Notes.FlowNode
             return null;
         }
 
-
         public override double duration => 0.5f;
 
         public void OnValidate()
         {
-            pivot = template.MetaData.Pivot;
+            if(template != null && template.MetaData != null) pivot = template.MetaData.Pivot;
         }
     }
 }

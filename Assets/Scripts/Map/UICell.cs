@@ -1,6 +1,7 @@
 ﻿using Sirenix.OdinInspector;
+using System;
 using TTT.Core;
-using TTT.GmaeObject;
+using TTT.GameObjects;
 using TTT.System;
 using UnityEngine;
 
@@ -12,13 +13,14 @@ namespace TTT.Map
 
         private Material _material { get; set; }
 
-        private SimulationParam _simulationParam => UltimateSimulationManager.Instance.SimulationParam;
+        private UltimateSimulationManager SM => UltimateSimulationManager.Instance;
 
-        [ShowInInspector] public bool[] symbolOnCell = new bool[5];
+        private Color _originColor;
 
         public void Awake()
         {
-            _material = GetComponent<Material>();
+            _material = GetComponent<Renderer>().material;
+            _originColor = _material.color;
         }
 
         public void Initialize(Cell cell)
@@ -30,48 +32,26 @@ namespace TTT.Map
         void OnMouseEnter()
         {
             Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-            Cell.OnMouseEnter(mousePosition, _simulationParam.MainTimer.ElapsedTime);
+            Cell.OnMouseEnter(mousePosition, SM.MainTimer.ElapsedTime);
         }
 
         void OnMouseExit()
         {
             Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-            Cell.OnMouseExit(mousePosition, _simulationParam.MainTimer.ElapsedTime);
+            Cell.OnMouseExit(mousePosition, SM.MainTimer.ElapsedTime);
         }
 
         void OnMouseDown()
         {
             Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-            Cell.OnMouseDown(mousePosition, _simulationParam.MainTimer.ElapsedTime);
+            Cell.OnMouseDown(mousePosition, SM.MainTimer.ElapsedTime);
         }
 
-
-        public void Update()
+        public void LateUpdate()
         {
-            symbolOnCell[1] = symbolOnCell[2] = false;
-            var detectionCollider = GetComponent<Collider>();
-
-            Collider[] hitColliders = UnityEngine.Physics.OverlapBox(detectionCollider.bounds.center, detectionCollider.bounds.extents, Quaternion.identity);
-
-            foreach (var hitCollider in hitColliders)
-            {
-                var symbol = hitCollider.gameObject.GetComponentInParent<Symbol>();
-                if (symbol != null)
-                {
-                    symbolOnCell[symbol.Player.PlayerID] = true;
-                }
-            }
-
-            Color color1 = Color.white;
-            Color color2 = Color.white;
-
-            if (!(symbolOnCell[1] ^ symbolOnCell[2])) Cell.Player = 0;
-            else Cell.Player = symbolOnCell[1] ? 1 : 2; 
-            
-            if (symbolOnCell[1]) color1 = Color.red;
-            if (symbolOnCell[2]) color2 = Color.blue;
-
-            GetComponent<Renderer>().material.color = Color.Lerp(color1, color2, 0.5f);
+            if (Cell.AssignedPlayer == 0) GetComponent<Renderer>().material.color = _originColor;
+            else if (Cell.AssignedPlayer == 1) GetComponent<Renderer>().material.color = Color.red;
+            else if (Cell.AssignedPlayer == 2) GetComponent<Renderer>().material.color = Color.blue;
         }
     }
 }

@@ -20,7 +20,7 @@ namespace TTT.Animations
         {
             OriginalScale = (transform.localScale.x + transform.localScale.y + transform.localScale.z) / 3.0f;
 
-            foreach(var item in UltimateRhythmManager.Instance.BeatUnits)
+            foreach(var item in UltimateRhythmManager.Instance._BeatUnits)
             {
                 item.Register(this);
             }

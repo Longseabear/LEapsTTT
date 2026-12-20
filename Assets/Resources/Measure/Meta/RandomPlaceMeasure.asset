@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d78a1bd9c5f97c4dadb4c9fde2b1326, type: 3}
+  m_Name: RandomPlaceMeasure
+  m_EditorClassIdentifier: 
+  MeasurePrefab: {fileID: 479533756837201996, guid: ae691560603f06146a83c6b2a8925e30, type: 3}
+  MeasureName: RandomPlaceMeasure
+  MeasureStartPoint: 0
+  Identifier: 0
+  Assets: {fileID: 11400000, guid: d8650451000a7b7498e00a690fb0a52e, type: 2}
+  Mode: 0

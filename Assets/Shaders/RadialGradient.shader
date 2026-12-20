@@ -26,6 +26,8 @@ Shader "Unlit/Gradient"
 
         Blend One OneMinusSrcAlpha
         Cull Off
+        ZTest Always
+        ZWrite Off
 
         Pass
         {

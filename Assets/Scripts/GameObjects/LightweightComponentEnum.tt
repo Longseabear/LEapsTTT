@@ -1,0 +1,24 @@
+﻿<#@ template language="C#" debug="true" #>
+<#@ assembly name="System.Core" #>
+<#@ import namespace="System" #>
+<#@ import namespace="System.Linq" #>
+<#@ import namespace="System.Reflection" #>
+
+namespace TTT.GameObject
+{
+    public enum LightweightComponents
+    {
+<# 
+        var componentTypes = Assembly.GetExecutingAssembly()
+            .GetTypes()
+            .Where(t => t.IsSubclassOf(typeof(YourNamespace.LightweightComponent)) && !t.IsAbstract);
+
+        foreach (var type in componentTypes)
+        {
+#>
+        <#= type.Name #>,
+<#
+        }
+#>
+    }
+}

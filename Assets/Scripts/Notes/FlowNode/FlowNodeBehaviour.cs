@@ -4,7 +4,7 @@ using Sirenix.OdinInspector;
 using System;
 using UnityEngine;
 using UnityEngine.Playables;
-using UnityEngine.Timeline;
+
 
 #if PRINT_SEQUENCE
 using System.Diagnostics;
@@ -16,17 +16,15 @@ namespace TTT.Notes.FlowNode
     public class FlowNodeBehaviour : PlayableBehaviour
     {
         [SerializeReference] public TTT.Node.FlowNode.FlowNodeMeta MetaData;
+
         [ShowInInspector] public TTT.Node.FlowNode node { get; private set; }
-        public double StartTime { get; set; }
 
         public override void OnPlayableCreate(Playable playable)
         {
 #if PRINT_SEQUENCE
             string methodName = new StackTrace().GetFrame(0).GetMethod().Name;
-            UnityEngine.Debug.Log($"{methodName} called when {Time.time}");
+            UnityEngine.Debug.Log($"{node?.ParentMeasure?.MeasureName ?? ""}: {methodName} called when {Time.time}");
 #endif
-
-
             if (MetaData != null)
             {
                 node = MetaData.Build();
@@ -39,29 +37,31 @@ namespace TTT.Notes.FlowNode
 
 #if PRINT_SEQUENCE
             string methodName = new StackTrace().GetFrame(0).GetMethod().Name;
-            UnityEngine.Debug.Log($"{methodName} called when {Time.time}");
+            UnityEngine.Debug.Log($"{node?.ParentMeasure?.MeasureName ?? ""}: {methodName} called when {Time.time}");
 #endif
 
-            node.Initialize(flowNodeClipInfo);
+            node.Setup(flowNodeClipInfo);
+            node.Initialize();
         }
 
+        // Rebuild Graph / 처음 그래프가 생성되었을 때 / "전체" timeline이 시작되었을 때 (TimelineDirector.Play())
         public override void OnGraphStart(Playable playable)
         {
 #if PRINT_SEQUENCE
             string methodName = new StackTrace().GetFrame(0).GetMethod().Name;
-            UnityEngine.Debug.Log($"{methodName} called when {Time.time}");
+            UnityEngine.Debug.Log($"{node?.ParentMeasure?.MeasureName ?? ""}: {methodName} called when {Time.time}");
 #endif
 
             if (node != null)
             {
-                node.Reset();
+                node.ResetIfNeed();
             }
         }
         public override void OnBehaviourPlay(Playable playable, FrameData info)
         {
 #if PRINT_SEQUENCE
             string methodName = new StackTrace().GetFrame(0).GetMethod().Name;
-            UnityEngine.Debug.Log($"{methodName} called when {Time.time}");
+            UnityEngine.Debug.Log($"{node?.ParentMeasure?.MeasureName ?? ""}: {methodName} called when {Time.time}");
 #endif
 
             if (node != null)
@@ -73,14 +73,26 @@ namespace TTT.Notes.FlowNode
         {
 #if PRINT_SEQUENCE
             string methodName = new StackTrace().GetFrame(0).GetMethod().Name;
-            UnityEngine.Debug.Log($"{methodName} called when {Time.time}");
+            UnityEngine.Debug.Log($"{node?.ParentMeasure?.MeasureName ?? ""}: {methodName} called when {Time.time}");
 #endif
 
             if (node != null)
             {
-                node.Reset();
+                node.ResetIfNeed();
             }
         }
+
+        public override void OnPlayableDestroy(Playable playable)
+        {
+#if PRINT_SEQUENCE
+            if (node != null)
+            {
+                UnityEngine.Debug.Log($"Call Playable Destory: {node.ParentMeasure.MeasureName} ME: {node.Generation} Parent: {node.ParentMeasure?.Runtime.Generation}");
+            }
+#endif
+            node?.Destory();
+        }
+
         public override void OnBehaviourPause(Playable playable, FrameData info)
         {
 #if PRINT_SEQUENCE
@@ -90,11 +102,14 @@ namespace TTT.Notes.FlowNode
 
             if (node != null)
             {
-                node.ChangeState(Node.FlowNode.NodeState.FINISH);
+                if(node.CurrentTime >= node.EndTime) node.ChangeState(Node.FlowNode.NodeState.FINISH);
             }
         }
+
         public override void ProcessFrame(Playable playable, FrameData info, object playerData)
         {
+            if (!Application.isPlaying) return;
+
 //#if PRINT_SEQUENCE
 //            string methodName = new StackTrace().GetFrame(0).GetMethod().Name;
 //            UnityEngine.Debug.Log($"{methodName} called when {Time.time}");
@@ -102,7 +117,7 @@ namespace TTT.Notes.FlowNode
 
             if (node == null) return;
 
-            if (node.State == Node.FlowNode.NodeState.IDLE) node.OnIdle();
+            if (node.State <= Node.FlowNode.NodeState.READY) node.OnIdle();
             if (node.State == Node.FlowNode.NodeState.PLAYING) node.OnPlay();
             if (node.State == Node.FlowNode.NodeState.FINISH) node.OnFinish();
         }

@@ -1,18 +1,15 @@
-﻿using Sirenix.OdinInspector;
-using System;
-using TTT.Core;
+﻿using System;
+using TTT.Common;
 using TTT.Core.Events;
-using TTT.GmaeObject;
-using TTT.Rhythms;
 using TTT.System;
-using UnityEngine;
+using TTT.System.SubSystems;
 
 using Debug = UnityEngine.Debug;
 
 namespace TTT.Node
 {
     [Serializable]
-    public class SimplePlaceAction : PlaceAction, ISubscriber<CellEvents.OnMouseDown>
+    public class SimplePlaceAction : PlaceAction, ISubscriber<MouseEvents.OnMouseDown>
     {
         [Serializable]
         public class SimplePlaceActionMeta : PlaceActionMeta
@@ -41,31 +38,28 @@ namespace TTT.Node
 
         protected override void OnEnterPlay()
         {
-            UltimateGamePlay.Instance.UIBoard.Board.CellClickEvent.Subscribe(this);
+            var inputPlane = UltimateSubsystemManager.Instance.AllocateSubsystem<InputPlaneSubSystem>(ParentMeasure.IdentifierID);
+            inputPlane.OnMouseEvent += Recieve;
         }
         protected override void OnEndPlay()
         {
-            UltimateGamePlay.Instance.UIBoard.Board.CellClickEvent.Unsubscribe(this);
+            var inputPlane = UltimateSubsystemManager.Instance.AllocateSubsystem<InputPlaneSubSystem>(ParentMeasure.IdentifierID);
+            inputPlane.OnMouseEvent -= Recieve;
+            UltimateSubsystemManager.Instance.ReleaseSubsystem<InputPlaneSubSystem>(ParentMeasure.IdentifierID);
         }
         public override void OnPlay()
         {
         }
 
-        public void Recieve(CellEvents.OnMouseDown data)
+        public void Recieve(MouseEvents.OnMouseDown data)
         {
             float SelectedTime = (float)CurrentTime;
             float score = GetScore();
-            Debug.Log($"Global Selec Time {data.Time}, Local Select Time: {SelectedTime}, Clip duration: {Length}, Timing Score: {score}");
+            Debug.Log($"Global Selec Time {data.MouseEvent.Time}, Local Select Time: {SelectedTime}, Clip duration: {Length}, Timing Score: {score}");
 
-            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition); 
-            RaycastHit hit;
-
-            if (UnityEngine.Physics.Raycast(ray, out hit))
-            {
-                var UIcell = UltimateGamePlay.Instance.UIBoard.CellToUICell[data.Cell];
-                Vector3 spawnPosition = hit.point;
-                PlaceSymbol(UIcell, spawnPosition);
-            }
+            PlaceSymbol(data.MouseEvent.MousePositionWorld, IdentifierHelper.GetMTGID(this));
+            var relatedAnimation = UltimateAnimationManager.Instance.GetAnimation(GetTaggedHash());
+            if (relatedAnimation != null) relatedAnimation.ReleaseStart();
 
             ChangeState(NodeState.FINISH);
         }

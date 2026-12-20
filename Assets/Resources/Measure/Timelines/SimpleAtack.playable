@@ -1,5 +1,97 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-7839134043183622450
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc7aaff397ee1db42b7462a23259db6f, type: 3}
+  m_Name: PlayerInputFlowNode
+  m_EditorClassIdentifier: 
+  m_Version: 3
+  m_AnimClip: {fileID: 0}
+  m_Locked: 0
+  m_Muted: 0
+  m_CustomPlayableFullTypename: 
+  m_Curves: {fileID: 0}
+  m_Parent: {fileID: 11400000}
+  m_Children: []
+  m_Clips:
+  - m_Version: 1
+    m_Start: 0
+    m_ClipIn: 0
+    m_Asset: {fileID: -5086607138446090901}
+    m_Duration: 2
+    m_TimeScale: 1
+    m_ParentTrack: {fileID: -7839134043183622450}
+    m_EaseInDuration: 0
+    m_EaseOutDuration: 0
+    m_BlendInDuration: 0
+    m_BlendOutDuration: 0
+    m_MixInCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_MixOutCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    m_BlendInCurveMode: 0
+    m_BlendOutCurveMode: 0
+    m_ExposedParameterNames: []
+    m_AnimationCurves: {fileID: 0}
+    m_Recordable: 0
+    m_PostExtrapolationMode: 0
+    m_PreExtrapolationMode: 0
+    m_PostExtrapolationTime: 0
+    m_PreExtrapolationTime: 0
+    m_DisplayName: InputCursorSystem
+  m_Markers:
+    m_Objects: []
 --- !u!74 &-7342861429322646208
 AnimationClip:
   m_ObjectHideFlags: 0
@@ -147,6 +239,29 @@ AnimationClip:
   m_HasGenericRootTransform: 0
   m_HasMotionFloatCurves: 0
   m_Events: []
+--- !u!114 &-5086607138446090901
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a577071fd42c9064f8f8b38e1773f9c4, type: 3}
+  m_Name: FlowNodeClip
+  m_EditorClassIdentifier: 
+  template:
+    MetaData:
+      rid: 7629885305660112896
+  pivot: 0.5
+  references:
+    version: 2
+    RefIds:
+    - rid: 7629885305660112896
+      type: {class: ActivateInputCursorNode/ActivateInputCursorNodeMeta, ns: TTT.Node, asm: Assembly-CSharp}
+      data:
+        Pivot: 0.5
 --- !u!114 &-3290740825013364064
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -484,6 +599,7 @@ MonoBehaviour:
   m_Tracks:
   - {fileID: -3290740825013364064}
   - {fileID: 1472887204036758760}
+  - {fileID: -7839134043183622450}
   m_FixedDuration: 2
   m_EditorSettings:
     m_Framerate: 60
@@ -891,7 +1007,7 @@ MonoBehaviour:
   template:
     MetaData:
       rid: 5401145608545501187
-  pivot: 0
+  pivot: 0.5
   references:
     version: 2
     RefIds:
@@ -913,8 +1029,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   template:
     BeatCurve: 0
-    Interval: 0.5
     SampleBeatResolution: 200
+    Pivot: 0.5
+    TargetMeasureIndex: 0
 --- !u!114 &2545114638876403244
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -929,8 +1046,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   template:
     BeatCurve: 0
-    Interval: 0.5
     SampleBeatResolution: 200
+    Pivot: 0.5
+    TargetMeasureIndex: 0
 --- !u!74 &6287368712275323312
 AnimationClip:
   m_ObjectHideFlags: 1
@@ -1092,8 +1210,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   template:
     BeatCurve: 0
-    Interval: 0.5
     SampleBeatResolution: 200
+    Pivot: 0.5
+    TargetMeasureIndex: 0
 --- !u!114 &8982987580813021823
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1108,5 +1227,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   template:
     BeatCurve: 0
-    Interval: 0.5
     SampleBeatResolution: 200
+    Pivot: 0.5
+    TargetMeasureIndex: 0

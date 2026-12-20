@@ -1,83 +1,115 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using TTT.Actions;
+using TTT.Common;
+using TTT.Node;
 using TTT.Players;
 using TTT.Rhythms;
 using TTT.System;
-using UnityEditor;
+using TTT.System.LightweightSystems;
 using UnityEngine;
-using UnityEngine.Playables;
-using UnityEngine.Timeline;
 
 namespace TTT.Measures
 {
+
+
+    // Measure와 Playable Director의 수명은 같음 (Measure = PlayableDirector = PlayableBehaviour 1:1매칭)
+    // Measure는 한 단계에서 일어나는 모든 일의 총체
     [Serializable]
-    public class MeasureRuntimeData
+    public abstract partial class Measure : MonoBehaviour
     {
-        public ITimerable Timer { get; private set; }
-        public Player Attacker { get; private set; }
-        public Player Defender { get; private set; }
+        public MeasureTimer Timer { get; protected set; }
+        public string MeasureName { get; set; }
+        public float MeasureStartPoint { get; protected set; } = 0.0f;
+        public long IdentifierID { get; private set; }
+        public LightweightSystemComponent[] Components { get; protected set; }
+        public float LocalElapsedTime => Timer.ElapsedTime;
+        public MeasureRuntimeData Runtime { get; private set; }
 
-        public List<ActionEvent> Events { get; private set; }
+        public List<MeasureHelper> MeasureHelpers { get; private set; }
 
-        public MeasureRuntimeData(ITimerable timer, Player attacker, Player defender)
+        public virtual void Awake()
         {
-            Timer = timer;
-            Attacker = attacker;
-            Defender = defender;
-            Events = new List<ActionEvent>();
+            MeasureHelpers = GetComponents<MeasureHelper>().ToList();
         }
-    }
 
-    [Serializable]
-    public abstract class Measure
-    {
-        public MeasureRuntimeData Runtime { get; set; }
-
-        public Measure(MeasureMeta meta)
+        public LightweightSystemComponent ConnectPort(int port)
         {
+            if(port < Components.Length) return Components[port];
+            return null;
         }
-        public abstract void RegisterSimulation(MeasureRuntimeData timer);
+
+        public void Setup(MeasureMeta meta)
+        {
+            IdentifierID = meta.Identifier == 0 ? IdentifierHelper.GetRandomIdentifier() : meta.Identifier;
+            MeasureName = meta.MeasureName;
+            MeasureStartPoint = meta.MeasureStartPoint;
+            Runtime = new MeasureRuntimeData(null, null);
+            Runtime.Setup(IdentifierID);
+
+            // Meta data를 먼저 셋업
+            MeasureHelpers.ForEach(item => item.OnSetup());
+            SetupInternal(meta);
+        }
+        public abstract void SetupInternal(MeasureMeta meta);
+
+        public abstract void PlayInternal();
+        public void Play(ITimerable timer)
+        {
+            Timer = timer as MeasureTimer;
+            gameObject.SetActive(true);
+
+            // Play 전에 Meta data가 먼저 setup.
+            MeasureHelpers.ForEach(item => item.OnPlay());
+            PlayInternal();
+        }
+
         public abstract void UnregisterSimulation();
+        public abstract void Release();
 
-        public Measure NextMeasure { get; set; }
-
-
-        public void OccurEvent(ActionEvent @event)
+        public void Kill()
         {
-            Runtime.Events.Add(@event);
-            @event.Execute();
+            MeasureHelpers.ForEach(item => item.OnKilled());
+            KillInternal();
+            gameObject.SetActive(false);
         }
-    }
+        public virtual void KillInternal() { }
+        public abstract void RegisterFlowNode(FlowNode node);
+        public abstract void UnregisterFlowNode(FlowNode node);
 
-    public class SimpleMeasure : Measure
-    {
-        public TimelineAsset Assets;
-        private MeasureDirector _measureDirector { get; set; }
-        private DirectorWrapMode Mode {get; set;}
-
-        public SimpleMeasure(SimpleMeasureMeta meta) : base(meta)
+        public abstract void OnNewGeneration();
+        public virtual (Measure, MeasureRuntimeData) SetNextRuntime(Player attacker, Player defender)
         {
-            Assets = meta.Assets;
-            Mode = meta.Mode;
+            Runtime = Runtime.Clone();
+            Runtime.Attacker = attacker;
+            Runtime.Defender = defender;
+            Runtime.Next();
+
+            OnNewGeneration();
+            MeasureHelpers.ForEach(item => item.OnNewGeneration());
+            return (this, Runtime);
         }
-
-        public override void RegisterSimulation(MeasureRuntimeData measureRuntimeData)
+        public virtual void SetRuntime(MeasureRuntimeData data)
         {
-            Runtime = measureRuntimeData;
-
-            _measureDirector = UltimatePrefabManager.Instance.Instantiate<MeasureDirector>();
-            _measureDirector.Initialize(this, new MeasureDirector.MeasureDirectorMeta(true, Assets));
-            _measureDirector.PlayableDirector.extrapolationMode = Mode;
-            UltimateSimulationManager.Instance.Register(_measureDirector);
+            Runtime = data;
+            OnNewGeneration();
         }
 
-        public override void UnregisterSimulation()
+        public Simulation.StepEventTask RegisterStepEventTask(long target_step, Action @event)
         {
-            UltimatePrefabManager.Instance.Release(_measureDirector);
-            UltimateSimulationManager.Instance.Unregister(_measureDirector);
-            _measureDirector = null;
+            var item = new Simulation.StepEventTask(Timer.MeasureToStep + target_step, @event);
+            UltimateSimulationManager.Instance.RegisterStepEventTask(item);
+            return item;
         }
-
+        public Simulation.StepEventTask RegisterStepEventTask(long target_step, ActionEvent @event)
+        {
+            var item = new Simulation.StepEventTask(Timer.MeasureToStep + target_step, () =>
+            {
+                UltimateSimulationManager.Instance.RegisterEvent(@event);
+            });
+            UltimateSimulationManager.Instance.RegisterStepEventTask(item);
+            return item;
+        }
     }
 }

@@ -6,20 +6,38 @@ namespace TTT.Physics
     [Serializable]
     public struct RigidbodyState
     {
-        public Vector3 position;
-        public Quaternion rotation;
-        public Vector3 velocity;
-        public Vector3 angularVelocity;
+        [SerializeField] public Vector3 position;
+        [SerializeField] public Quaternion rotation;
+        [SerializeField] public Vector3 velocity;
+        [SerializeField] public Vector3 angularVelocity;
 
+        public RigidbodyState(Transform transfrom)
+        {
+            position = transfrom.position;
+            rotation = transfrom.rotation;
+            velocity = Vector3.zero;
+            angularVelocity = Vector3.zero;
+
+            rotation.Normalize();
+        }
         public RigidbodyState(Rigidbody rb)
         {
             position = rb.position;
             rotation = rb.rotation;
             velocity = rb.velocity;
             angularVelocity = rb.angularVelocity;
+
+            rotation.Normalize();
+        }
+        public void RestoreOnlyVelocity(Rigidbody rb)
+        {
+            rb.velocity = velocity;
+            rb.angularVelocity = angularVelocity;
         }
         public void Restore(Rigidbody rb)
         {
+            rb.rotation.Normalize();
+
             rb.position = position;
             rb.rotation = rotation;
             rb.velocity = velocity;

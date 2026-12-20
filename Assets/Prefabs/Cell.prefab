@@ -11,13 +11,12 @@ GameObject:
   - component: {fileID: 5351159984673508584}
   - component: {fileID: 5595432197621251020}
   - component: {fileID: 4932071129970012261}
-  - component: {fileID: 5057834270383160169}
   - component: {fileID: 9169325533400525351}
   - component: {fileID: 635758085038663896}
-  - component: {fileID: 188552360077156319}
+  - component: {fileID: 2208183305184158716}
   m_Layer: 0
   m_Name: Cell
-  m_TagString: Untagged
+  m_TagString: Cell
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -87,27 +86,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &5057834270383160169
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3827999993515992734}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 0.05, z: 1}
-  m_Center: {x: 0, y: 0.55, z: 0}
 --- !u!114 &9169325533400525351
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120,7 +98,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62d354870d580c547a1fddcbe0393b31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  symbolOnCell: 0000000000
 --- !u!54 &635758085038663896
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -148,7 +125,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!65 &188552360077156319
+--- !u!65 &2208183305184158716
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

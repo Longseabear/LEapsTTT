@@ -7,7 +7,7 @@ using UnityEngine;
 namespace TTT.Core
 {
     [Serializable]
-    public class Board : ISubscriber<CellEvents.OnMouseDown>, ISubscriber<CellEvents.OnMouseEnter>, ISubscriber<CellEvents.OnMouseExit>
+    public class Board : ISubscriber<CellEvents.OnMouseDownCell>, ISubscriber<CellEvents.OnMouseEnterCell>, ISubscriber<CellEvents.OnMouseExitCell>
     {
         public static Vector2Int BoardMaxSize = new Vector2Int(5, 5);
         public static Vector2Int CenterPivot = new Vector2Int(2, 2);
@@ -15,7 +15,7 @@ namespace TTT.Core
         private Cell[,] _cells { get; set; }
         public Cell[,] Cells => _cells;
 
-        public Publisher<CellEvents.OnMouseDown> CellClickEvent;
+        public Publisher<CellEvents.OnMouseDownCell> CellClickEvent { get; private set; }
 
         public Board()
         {
@@ -38,7 +38,7 @@ namespace TTT.Core
                 }
             }
 
-            CellClickEvent = new Publisher<CellEvents.OnMouseDown>();
+            CellClickEvent = new Publisher<CellEvents.OnMouseDownCell>();
 
             // Event Subscribe
             foreach (var cell in _cells) cell.MouseEvents.SubscribeAll(this); 
@@ -64,16 +64,16 @@ namespace TTT.Core
             }
         }
 
-        public void Recieve(CellEvents.OnMouseDown data)
+        public void Recieve(CellEvents.OnMouseDownCell data)
         {
             CellClickEvent.Notify(data);
         }
 
-        public void Recieve(CellEvents.OnMouseEnter data)
+        public void Recieve(CellEvents.OnMouseEnterCell data)
         {
         }
 
-        public void Recieve(CellEvents.OnMouseExit data)
+        public void Recieve(CellEvents.OnMouseExitCell data)
         {
         }
 
@@ -100,6 +100,7 @@ namespace TTT.Core
             }
         }
 
+        public bool IsValidIndex(Vector2Int pos) => IsValidIndex(pos.y, pos.x);
         public bool IsValidIndex(int y, int x) => y >= -CenterPivot.y && y <= CenterPivot.y && x >= -CenterPivot.x && x <= CenterPivot.x;
 
         public IEnumerable<Cell> GetActivatedVerticalCells(int x)

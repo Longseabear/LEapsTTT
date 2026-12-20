@@ -9,10 +9,14 @@ namespace TTT.System
 {
     public class UltimateRhythmManager : MonoBehaviour
     {
+        public List<BeatObjectInfo> InitialBeatObjectInfo;
+
+        [ReadOnly]
+        public BeatUnit[] _BeatUnits;
+
         [Header("Instance")]
         public static UltimateRhythmManager Instance;
 
-        [Serializable]
         public class BeatUnit
         {
             [ShowInInspector] public List<IRhythmHandler> Handlers = new List<IRhythmHandler>();
@@ -42,7 +46,6 @@ namespace TTT.System
             }
         }
 
-        public BeatUnit[] BeatUnits = new BeatUnit[Constant.NUM_BEAT_ON_MEASURE];
 
 
         [Serializable]
@@ -52,7 +55,6 @@ namespace TTT.System
             public int MeasureIndex;
         }
 
-        public List<BeatObjectInfo> InitialBeatObjectInfo;
 
         public void Awake()
         {
@@ -65,13 +67,16 @@ namespace TTT.System
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
-            foreach (var beatUnit in BeatUnits)
+            _BeatUnits = new BeatUnit[Constant.NUM_BEAT_ON_MEASURE];
+            for (int i = 0; i < _BeatUnits.Length; i++)
             {
-                beatUnit.Initialize();
+                _BeatUnits[i] = new BeatUnit(); 
+                _BeatUnits[i].Initialize();
             }
+
             foreach (var item in InitialBeatObjectInfo)
             {
-                BeatUnits[item.MeasureIndex].Register(item.GameObject.GetComponent<IRhythmHandler>());
+                _BeatUnits[item.MeasureIndex].Register(item.GameObject.GetComponent<IRhythmHandler>());
             }
         }
     }

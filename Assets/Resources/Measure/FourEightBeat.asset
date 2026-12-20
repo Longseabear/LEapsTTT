@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1d78a1bd9c5f97c4dadb4c9fde2b1326, type: 3}
   m_Name: FourEightBeat
   m_EditorClassIdentifier: 
+  MeasureName: FourEightBeat
   Assets: {fileID: 11400000, guid: 493eb92d9479d2343bd02a21b9d7b210, type: 2}
   Mode: 1

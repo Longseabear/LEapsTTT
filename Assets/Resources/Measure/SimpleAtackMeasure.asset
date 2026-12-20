@@ -12,4 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1d78a1bd9c5f97c4dadb4c9fde2b1326, type: 3}
   m_Name: SimpleAtackMeasure
   m_EditorClassIdentifier: 
+  MeasureName: SimpleAttackMeasure
   Assets: {fileID: 11400000, guid: 052c9bd2fd87faf4fbf94b44bbaafd9f, type: 2}
+  Mode: 0

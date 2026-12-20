@@ -13,6 +13,7 @@ namespace TTT.Players
         public Color SymbolColor;
 
         public PlaceAttribute PlaceAttribute;
-        [SerializeReference] public SimpleMeasureMeta SimplePlaceActionMeta;
+        [SerializeReference] public MeasureMeta SimplePlaceActionMeta;
+        [SerializeReference] public MeasureMeta[] Skills;
     }
 }

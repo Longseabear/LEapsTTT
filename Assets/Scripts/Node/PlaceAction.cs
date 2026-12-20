@@ -1,8 +1,9 @@
 ﻿using Sirenix.OdinInspector;
 using System;
 using TTT.Actions;
-using TTT.GmaeObject;
+using TTT.GameObjects;
 using TTT.Map;
+using TTT.Measures;
 using TTT.Physics;
 using TTT.Players;
 using TTT.Rhythms;
@@ -22,7 +23,7 @@ namespace TTT.Node
             {
             }
         }
-        public Player Player => UltimateGamePlay.Instance.Attacker;
+        public Player Player => ParentMeasure.Runtime.Attacker;
 
         protected float _pivotPosition { get; set; }
 
@@ -36,16 +37,14 @@ namespace TTT.Node
             _pivotPosition = Pivot * (float)Length;
         }
 
-        protected void PlaceSymbol(UICell targetUICell, Vector3 position)
+        protected void PlaceSymbol(Vector3 position, long id = 0)
         {
             position = GetPlacePosition(position);
            
             if(ParentMeasure != null)
             {
-                ParentMeasure.OccurEvent(new SimplePlaceActionEvent(ParentMeasure, ParentMeasure.Runtime.Attacker, position, GetPlacePower()));
+                UltimateSimulationManager.Instance.RegisterEvent(new SimplePlaceActionEvent(id, ParentMeasure.Runtime.Attacker.PlayerID, position, GetPlacePower()));
             }
-
-            targetUICell.Cell.Player = ParentMeasure.Runtime.Attacker.PlayerID;
         }
 
         protected float GetScore()

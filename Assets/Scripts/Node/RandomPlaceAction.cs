@@ -1,8 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using TTT.Common;
 using TTT.Core;
+using TTT.Rhythms;
+using TTT.Simulation;
 using TTT.System;
+using UnityEditor;
 using UnityEngine;
 
 namespace TTT.Node
@@ -40,30 +45,45 @@ namespace TTT.Node
             return new RandomPlaceAction(MetaData as RandomPlaceActionMeta);
         }
         private float _timingOffset { get; set; }
+        private long _TargetStep { get; set; }
+        
+        private StepEventTask _taskTokken { get; set; }
+        protected override void InitializeInternal()
+        {
+            base.InitializeInternal();
 
+            _TargetStep = ((float)StartTime + _pivotPosition).TimeToStep();
+        }
         protected override void OnEnterPlay()
         {
             float minDelta = Mathf.Min(1.0f - Pivot, Pivot);
             _timingOffset = 0.0f; //;UnityEngine.Random.Range(-(float)Length * minDelta, (float)Length * minDelta); deprecated
+
+            _taskTokken = ParentMeasure.RegisterStepEventTask(_TargetStep, RandomPlace);
         }
         public override void OnPlay()
         {
-            if(State == NodeState.PLAYING && CurrentTime > _pivotPosition + _timingOffset)
+        }
+        public void RandomPlace()
+        {
+            float score = GetScore();
+
+            Board board = UltimateGamePlay.Instance.UIBoard.Board;
+            List<Cell> freeCells = board.GetAllCell().Where(cell => cell.IsEnabled && !cell.IsAssigned).ToList();
+            if (freeCells.Count > 0)
             {
-                float score = GetScore();
+                var cell = freeCells[UnityEngine.Random.Range(0, freeCells.Count)];
+                var UIcell = UltimateGamePlay.Instance.UIBoard.CellToUICell[cell];
 
-                Board board = UltimateGamePlay.Instance.UIBoard.Board;
-                List<Cell> freeCells = board.GetAllCell().Where(cell => cell.IsEnabled && !cell.IsAssigned).ToList();
-                if (freeCells.Count > 0)
-                {
-                    var cell = freeCells[UnityEngine.Random.Range(0, freeCells.Count)];
-                    var UIcell = UltimateGamePlay.Instance.UIBoard.CellToUICell[cell];
-
-                    Vector3 spawnPosition = UIcell.transform.position;
-                    PlaceSymbol(UIcell, spawnPosition);
-                }
-                ChangeState(NodeState.FINISH);
+                Vector3 spawnPosition = UIcell.transform.position;
+                PlaceSymbol(spawnPosition);
             }
+            ChangeState(NodeState.FINISH);
+        }
+
+        protected override void OnEndPlay()
+        {
+            if (_taskTokken != null) _taskTokken.Expired = true;
         }
     }
 }

@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1d78a1bd9c5f97c4dadb4c9fde2b1326, type: 3}
   m_Name: RandomPlaceTwiseMeasure
   m_EditorClassIdentifier: 
+  MeasureName: 
   Assets: {fileID: 11400000, guid: b001a5af3c0440b42a6696052e0d6183, type: 2}
   Mode: 0

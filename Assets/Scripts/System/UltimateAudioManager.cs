@@ -47,6 +47,7 @@ namespace TTT.System
             source.clip = clip;
             source.volume = parameter.Volume;
             source.time = parameter.StartTime;
+            source.pitch = parameter.Pitch;
         }
 
         //private AudioItem AppendAudioSource()

@@ -12,5 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1d78a1bd9c5f97c4dadb4c9fde2b1326, type: 3}
   m_Name: CommonMeasureBeat_v2
   m_EditorClassIdentifier: 
+  MeasurePrefab: {fileID: 1640463077208650838, guid: 3d80f99b14310fd458342a61d8847178, type: 3}
+  MeasureName: CommonBeatMeasure
+  MeasureStartPoint: 0
+  Identifier: 0
   Assets: {fileID: 11400000, guid: 3196dd26ce00917489a8dec7283858a5, type: 2}
   Mode: 1

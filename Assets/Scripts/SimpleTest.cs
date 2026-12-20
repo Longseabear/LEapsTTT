@@ -1,12 +1,16 @@
 ﻿
+using Cinemachine;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using Sirenix.OdinInspector;
 using TMPro;
+using TTT.Core;
 using TTT.Node;
 using TTT.Players;
 using TTT.Rhythms;
 using TTT.System;
 using UnityEngine;
+using UnityEngine.Assertions;
 using ProgressBar = TTT.UI.ProgressBar;
 
 namespace TTT
@@ -28,6 +32,11 @@ namespace TTT
         public TextMeshProUGUI Text2;
 
         private FlowNode _ROI_node = null;
+
+        public CinemachineVirtualCamera _virtualCamera;
+
+        public float forceAmount = 10.0f;
+
         void TextVisualize()
         {
             _ROI_node = System.UltimateFlowManager.Instance[ROI_index] as FlowNode;
@@ -46,6 +55,8 @@ namespace TTT
 
         [ShowInInspector] private float nextTriggerTime;
         private int _count = 0;
+
+        public float StartScale = 1.0f;
         
         [SerializeReference] public NodeProcessor NodeProcessor;
 
@@ -63,42 +74,69 @@ namespace TTT
         //    Text.text = $"{UltimateSimulationManager.Instance.SimulationParam.ProcessedFrame}/{UltimateSimulationManager.Instance.SimulationParam.ProcessedMeasure} : {UltimateSimulationManager.Instance.SimulationParam.MainTimer.ToString()}";
         //}
 
-        private async void Start()
+        private void Start()
         {
-            UltimateSimulationManager.Instance.Initialize(new Hero(Player1Meta), new Enemy(Player2Meta));
+            UltimateGamePlay.Instance.NewGame(new Hero(Player1Meta), new Enemy(Player2Meta));
+            UltimateSimulationManager.Instance.MeasureTimer.SetTimeScale(StartScale);
             //await MyUniTask();
         }
-        private async UniTask MyUniTask()
+
+        [Button]
+        void MoveCamera(Transform LookAt)
         {
+
+        }
+        private async UniTask SimpleWinPlay()
+        {
+
             var result = UltimateGamePlay.Instance.UIBoard.Board.CheckFinish();
+
             if (result.WinPlayer > 0)
             {
-                Debug.Log($"Winner {result.WinPlayer}");
-                UltimateGamePlay.Instance.ClearBoard();
-                await UniTask.Delay(2000);
-            }
+                var simulationTimer = UltimateSimulationManager.Instance.MeasureTimer;
+                UltimateSimulationManager.Instance.Options = UltimateSimulationManager.SimulationOptions.WinScene;
+                DOTween.To(() => simulationTimer.TimeScale, x => simulationTimer.SetTimeScale(x), 0.5f, 0.5f).SetEase(Ease.OutExpo); 
 
-            NodeProcessor.Update();
+                Cell cell = result.GetWinningCell();
+
+                Assert.IsNotNull(cell.AssignedObject, "Assigned object can't be null (logically)");
+
+                _virtualCamera.Priority = 20;
+                _virtualCamera.LookAt = cell.AssignedObject.transform;
+                cell.AssignedObject.GetComponent<Renderer>().material.color = Color.green; // for test
+                cell.AssignedObject.GetComponent<Rigidbody>().AddForce(Vector3.up * forceAmount, ForceMode.Impulse);
+
+
+                Debug.Log($"Winner {result.WinPlayer}");
+                await UniTask.Delay(1000);
+                UltimateGamePlay.Instance.ClearBoard();
+                _virtualCamera.Priority = 0;
+
+                DOTween.To(() => simulationTimer.TimeScale, x => simulationTimer.SetTimeScale(x), 1.0f, 0.5f).SetEase(Ease.InExpo);
+                await UniTask.Delay(1000);
+                UltimateSimulationManager.Instance.Options = UltimateSimulationManager.SimulationOptions.All;
+                Debug.Log("Game Finish. ");
+            }
         }
 
         bool _isProcessing = false;
         public async void Update()
         {
-            Text.text = UltimateSimulationManager.Instance.SimulationParam.MainTimer.ToString();
-            Text2.text = UltimateSimulationManager.Instance.SimulationParam.LocalTimer.ToString();
+            Text.text = UltimateSimulationManager.Instance.MainTimer.ToString();
+            Text2.text = UltimateSimulationManager.Instance.MainPlayingMeasure?.LocalElapsedTime.ToString() ?? "Stoped";
 
             if (_isProcessing) return;
-
             _isProcessing = true;
 
             try
             {
-                await MyUniTask();
+                await SimpleWinPlay();
             }
             finally
             {
                 _isProcessing = false;
             }
+
         }
     }
 }

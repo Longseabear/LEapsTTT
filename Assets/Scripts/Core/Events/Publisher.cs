@@ -10,6 +10,8 @@ namespace TTT.Core.Events
         void Notify(T data);
     }
 
+
+
     public class Publisher<T> : IPublisher<T> where T : Event
     {
         private List<ISubscriber<T>> _subscribers = new List<ISubscriber<T>>();

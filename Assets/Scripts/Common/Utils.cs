@@ -1,16 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace TTT.Common
 {
     public static class UtilClass
     {
         public const int sortingOrderDefault = 5000;
-
 
         public static void Swap<T>(ref T lhs, ref T rhs)
         {

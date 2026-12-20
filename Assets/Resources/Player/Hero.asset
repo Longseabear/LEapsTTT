@@ -23,4 +23,4 @@ MonoBehaviour:
       MaxX: 0
       MaxY: 0
     BaseSpeed: 8
-  SimplePlaceActionMeta: {fileID: 11400000, guid: d9e65971fdc8d4c4fb3328c40d06fa5b, type: 2}
+  SimplePlaceActionMeta: {fileID: 11400000, guid: 4eef7c88e46732c45b8522a0e31b5a6c, type: 2}

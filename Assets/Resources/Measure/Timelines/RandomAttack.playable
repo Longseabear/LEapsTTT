@@ -891,7 +891,7 @@ MonoBehaviour:
   template:
     MetaData:
       rid: 5401145642798284802
-  pivot: 0
+  pivot: 0.5
   references:
     version: 2
     RefIds:
@@ -913,8 +913,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   template:
     BeatCurve: 0
-    Interval: 0.5
     SampleBeatResolution: 200
+    Pivot: 0.5
+    TargetMeasureIndex: 0
 --- !u!114 &2545114638876403244
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -929,8 +930,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   template:
     BeatCurve: 0
-    Interval: 0.5
     SampleBeatResolution: 200
+    Pivot: 0.5
+    TargetMeasureIndex: 0
 --- !u!74 &6287368712275323312
 AnimationClip:
   m_ObjectHideFlags: 1
@@ -1092,8 +1094,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   template:
     BeatCurve: 0
-    Interval: 0.5
     SampleBeatResolution: 200
+    Pivot: 0.5
+    TargetMeasureIndex: 0
 --- !u!114 &8982987580813021823
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1108,5 +1111,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   template:
     BeatCurve: 0
-    Interval: 0.5
     SampleBeatResolution: 200
+    Pivot: 0.5
+    TargetMeasureIndex: 0

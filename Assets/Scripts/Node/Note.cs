@@ -71,6 +71,7 @@ namespace TTT.Node
         }
     }
 
+    // Segment는 한 마디 (0.5s)
     [Serializable]
     public abstract class Segment : FlowNode
     {
@@ -190,7 +191,7 @@ namespace TTT.Node
         {
             if(CurrentTime > TargetTime)
             {
-                UltimateRhythmManager.Instance.BeatUnits[TargetBeatIndex].Receive();
+                UltimateRhythmManager.Instance._BeatUnits[TargetBeatIndex].Receive();
                 ChangeState(NodeState.FINISH);
             }
         }

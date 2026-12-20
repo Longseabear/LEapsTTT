@@ -4,14 +4,28 @@ using UnityEngine;
 namespace TTT.Measures
 {
     [Serializable]
-    public abstract class MeasureMeta : ScriptableObject
+    public class MeasureMeta : ScriptableObject
     {
-        public MeasureMeta() { }
+        [SerializeReference] public Measure MeasurePrefab;
+        public string MeasureName;
+        public float MeasureStartPoint;
+        public long Identifier;
+
+        public MeasureMeta()
+        {
+        }
         public MeasureMeta(MeasureMeta node)
         {
         }
-        public abstract MeasureMeta DeepCopy();
-        public abstract Measure Build();
+        public virtual Measure Build()
+        {
+            var measure = Instantiate(MeasurePrefab);
+            measure.name = MeasureName;
+            measure.Setup(this);
+            measure.gameObject.SetActive(true);
+            measure.gameObject.SetActive(false);
+            return measure;
+        }
     }
 
 }

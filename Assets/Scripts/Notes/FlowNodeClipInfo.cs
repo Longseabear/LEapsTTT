@@ -6,14 +6,16 @@ namespace TTT.Notes
 {
     public struct FlowNodeClipInfo
     {
-        public FlowNodeClipInfo(Measure parentMeasure, Playable playable, TimelineClip timelineClip)
+        public FlowNodeClipInfo(Measure parentMeasure, Playable playable, TimelineClip timelineClip, MeasureDirector director)
         {
             ParentMeasure = parentMeasure;
             Playable = playable;
             TimelineClip = timelineClip;
+            Director = director;
         }
         public Measure ParentMeasure { get; }
         public Playable Playable { get; }
         public TimelineClip TimelineClip { get; }
+        public MeasureDirector Director { get; }
     }
 }
