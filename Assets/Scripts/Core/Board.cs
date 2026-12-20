@@ -158,48 +158,32 @@ namespace TTT.Core
         {
             for (int x = 0; x < BoardMaxSize.x; x++) yield return GetActivatedBackSlashCells(x).ToList();
         }
+
+        private readonly List<Cell> _lineBuffer = new List<Cell>(BoardMaxSize.x);
+
         public GamePlayEvents.WinData CheckFinish()
         {
-            var winData = new GamePlayEvents.WinData();
-            winData.WinPlayer = 0;
-            // Horizontal
-            foreach(var cells in GetAllActivatedHorizontalCells())
-            {
-                int winner = cells.GetWinner();
-                if(winner > 0)
-                {
-                    winData.WinPlayer = winner;
-                    winData.Append(cells);
-                }
-            }
-            foreach (var cells in GetAllActivatedVerticalCells())
-            {
-                int winner = cells.GetWinner();
-                if (winner > 0)
-                {
-                    winData.WinPlayer = winner;
-                    winData.Append(cells);
-                }
-            }
-            foreach (var cells in GetAllActivatedSlashCells())
-            {
-                int winner = cells.GetWinner();
-                if (winner > 0)
-                {
-                    winData.WinPlayer = winner;
-                    winData.Append(cells);
-                }
-            }
-            foreach (var cells in GetAllActivatedBackSlashCells())
-            {
-                int winner = cells.GetWinner();
-                if (winner > 0)
-                {
-                    winData.WinPlayer = winner;
-                    winData.Append(cells);
-                }
-            }
-            return winData;
+            var result = new GamePlayEvents.WinData();
+
+            // Preserve evaluation order when more than one line wins on the same frame.
+            foreach (int y in GetY()) CheckLine(GetActivatedHorizontalCells(y), result);
+            foreach (int x in GetX()) CheckLine(GetActivatedVerticalCells(x), result);
+            for (int b = 1 - BoardMaxSize.x; b <= 0; b++) CheckLine(GetActivatedSlashCells(b), result);
+            for (int b = 0; b < BoardMaxSize.x; b++) CheckLine(GetActivatedBackSlashCells(b), result);
+
+            return result;
+        }
+
+        private void CheckLine(IEnumerable<Cell> cells, GamePlayEvents.WinData result)
+        {
+            _lineBuffer.Clear();
+            _lineBuffer.AddRange(cells);
+            int winner = _lineBuffer.GetWinner();
+            if (winner <= 0) return;
+
+            result.WinPlayer = winner;
+            // The result must retain its cells after the buffer is reused.
+            result.Append(new List<Cell>(_lineBuffer));
         }
     }
 }
